@@ -90,9 +90,9 @@ def rein(D,J2):
 dM0=rein(VS[:NB]-B,JS); dF0=rein(VF[:NB],JF); print('schlank mm',np.abs(dM0).max(0)*1e3,'fett mm',np.abs(dF0).max(0)*1e3)
 # Haende bekommen in der Koerpertextur einen groesseren, bisher leeren Platz: (x0,y0,x1,y1) alt -> (x,y) neu, in Bildpunkten bei 2048
 HF=700/404; HP=[((1163,1640,1567,2030),(1344,500)),((736,1640,1140,2030),(1344,1190))]
-def uv_hand(U):
-    U=U.copy(); x_,y__=U[:,0]*2048,(1-U[:,1])*2048
-    for (a_,b_,c_,d_),(e_,f_) in HP: i_=(x_>a_)&(x_<c_)&(y__>b_)&(y__<d_); U[i_]=np.stack([(x_[i_]-a_)*HF+e_,2048-((y__[i_]-b_)*HF+f_)],1)/2048
+def uv_hand(U,P): # nur Punkte der Hand, der Rand des linken Beins liegt im selben Kasten
+    U=U.copy(); x_,y__=U[:,0]*2048,(1-U[:,1])*2048; w_=np.abs(P[:,0])>.4
+    for (a_,b_,c_,d_),(e_,f_) in HP: i_=w_&(x_>a_)&(x_<c_)&(y__>b_)&(y__<d_); U[i_]=np.stack([(x_[i_]-a_)*HF+e_,2048-((y__[i_]-b_)*HF+f_)],1)/2048
     return U
 # Teile zusammensetzen
 F1s,U1s=F1[s1],US[0][s1]; uq,inv=np.unique(F1s.ravel()*len(UQ[0])+U1s.ravel(),return_inverse=True); av,bv=uq//len(UQ[0]),uq%len(UQ[0]); Fq=inv.reshape(-1,4)
@@ -119,7 +119,7 @@ print('verts',len(VP),'tris',len(T)); assert len(VP)<65536
 o=np.argsort(-VW,1)[:,:4]; w=np.take_along_axis(VW,o,1); w/=w.sum(1,keepdims=True); wi=np.round(w*255).astype(int); wi[:,0]+=255-wi.sum(1)
 q=lambda a,s:np.round(np.clip(a/s,-1,1)*32767).astype('<i2')
 def okt(n): n=n/np.abs(n).sum(1,keepdims=True); u=n[:,:2]; f_=(1-np.abs(u[:,::-1]))*np.where(u>=0,1,-1); return q(np.where(n[:,[2]]>=0,u,f_),1.)
-bufs=[np.concatenate([q(VP,1.),q(np.array(RY),1.)[:,None]],1),q(VG,.25),okt(VN),okt(V2),q(DE,.02),q(DM,.08),q(DF,.08),q(BL,.03),q(AN,.03),q(MU_,.03),q(LA_,.03),np.round(np.where(PT[:,None]==0,uv_hand(VUV),VUV)*65535).astype('<u2'),T.astype('<u2')]
+bufs=[np.concatenate([q(VP,1.),q(np.array(RY),1.)[:,None]],1),q(VG,.25),okt(VN),okt(V2),q(DE,.02),q(DM,.08),q(DF,.08),q(BL,.03),q(AN,.03),q(MU_,.03),q(LA_,.03),np.round(np.where(PT[:,None]==0,uv_hand(VUV,VP),VUV)*65535).astype('<u2'),T.astype('<u2')]
 bufs=b''.join(x.T.tobytes() if x.ndim>1 else x.tobytes() for x in bufs)+b''.join(x.T.astype(np.uint8).tobytes() for x in(o,wi,np.round(GRP*255)))+PT.tobytes()
 j={n:{} for n in 'LR'}
 for S in 'LR':

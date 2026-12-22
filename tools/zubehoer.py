@@ -1,5 +1,5 @@
 # Augen, Wimpern, Haare und Schuhe (MakeHuman, CC0) an den Koerper anpassen und als ein Teil mit einer Textur ausgeben.
-import numpy as np, json
+import numpy as np, json, schuh as SH
 from PIL import Image, ImageFilter
 def mhclo(p):
     sc=[1,1,1];R=[];on=False
@@ -58,17 +58,28 @@ def bauen(D,V,WBA,normals,floor,out,KG):
         ao=FO.verdeckung(P+d*.0002,d,P1,F1,.012,96)*.5+FO.verdeckung(P+d*.0002,d,P1,F1,.0045,64,3)*.5; b2=KG['bl'][:len(P1)]*.5; ah=FO.verdeckung(P+d*.0002,d,P1+b2,F1,.008,64)
         VP.extend(P);VN.extend(d);VU.extend(np.stack([ao,ah],1));VW.extend([kn]*len(P));PT.extend([1]*len(P)); q=lambda i,j:o+1+(i-1)*48+j%48
         TR.extend([[o,q(1,j),q(1,j+1)] for j in range(48)]); TR.extend([t for i in range(1,len(th)-1) for j in range(48) for t in([q(i,j),q(i+1,j),q(i+1,j+1)],[q(i,j),q(i+1,j+1),q(i,j+1)])])
-    # Schuhe: eigene Farben, keine Marke
-    sh=np.array(Image.open(D+'clothes/shoes02/shoes02_diffuse.png').convert('RGB')).astype(float); L=sh.mean(2); L=(L-L.min())/(np.percentile(L,99)-L.min())
-    fein=L-gf(L,14); col=np.array([226,224,218])*(1+1.05*np.clip(fein,-.5,.10))[:,:,None]; col[:300]=np.array([206,203,196])*(1+.30*np.clip(fein[:300],-.5,.1))[:,:,None]; col[int(.84*1024):,int(.76*1024):]=(205,203,198); AT.paste(Image.fromarray(np.clip(col,0,255).astype(np.uint8)).resize((768,768),Image.LANCZOS),(0,0))
+    # Schuhe
     P,i,w,F_,FU,T_=anpassen(D+'clothes/shoes02/shoes02',V); m=P[:,1].min(); y=P[:,1]; k=y<-.79; P=P.copy(); P[k,1]=-.79+(y[k]+.79)*((floor+.79)/(m+.79)); kr=np.sort(np.concatenate([F_[:,[0,1]],F_[:,[1,2]],F_[:,[2,3]],F_[:,[3,0]]]),1); kr=kr[kr[:,0]!=kr[:,1]]; kq,kc=np.unique(kr,axis=0,return_counts=True); rd=np.unique(kq[kc==1]); rd=rd[P[rd,1]>-.66]; print('Sockenrand',len(rd),P[rd,1].min().round(4),P[rd,1].max().round(4)); P[rd,1]=-.6035; W=(WBA[i]*np.clip(w,0,None)[:,:,None]).sum(1); W/=W.sum(1,keepdims=True)
-    tri=[];[tri.extend([[f[0],f[1],f[2]]]+([[f[0],f[2],f[3]]] if f[3]!=f[2] and f[3]!=f[0] else [])) for f in F_]; N=normals(P,np.array(tri)); mp={}
+    tri=[];[tri.extend([[f[0],f[1],f[2]]]+([[f[0],f[2],f[3]]] if f[3]!=f[2] and f[3]!=f[0] else [])) for f in F_]; N=normals(P,np.array(tri))
+    li=(P[F_][:,:,0].min(1)>0)&~((T_[FU][:,:,0]>.76).all(1)&(T_[FU][:,:,1]<.16).all(1)); kl=np.unique(F_[li]); mq=np.zeros(len(P),int); mq[kl]=np.arange(len(kl)); AT=SH.atlas(*SH.malen(P[kl],mq[F_[li]],FU[li],T_,floor))
+    kr=np.unique(F_[(P[F_][:,:,0].max(1)<0)&~((T_[FU][:,:,0]>.76).all(1)&(T_[FU][:,:,1]<.16).all(1))])
+    for q_ in(kl,kr): P[q_]=SH.sohle(P[q_],N[q_],floor)
+    # Sockenrand: etwas Abstand zur Haut und ein runder Umschlag nach innen
+    so=np.unique(F_[(T_[FU][:,:,0]>.76).all(1)&(T_[FU][:,:,1]<.16).all(1)]); r_=N[so]*[1,0,1]; r_/=np.maximum(np.linalg.norm(r_,axis=1,keepdims=True),.5); P[so]+=r_*(.0026*ss(-.70,-.612,P[so,1]))[:,None]
+    N=normals(P,np.array(tri)); mp={}
     for f,u in zip(F_,FU):
         ix=[]
         for a,b in zip(f,u):
-            if (a,b) not in mp: mp[(a,b)]=len(VP); VP.append(P[a]);VN.append(N[a]);VU.append((np.clip(T_[b],0,1)*765+1.5)/768);VW.append(W[a]);PT.append(2)
+            if (a,b) not in mp: mp[(a,b)]=len(VP); VP.append(P[a]);VN.append(N[a]);VU.append((np.clip(T_[b],0,1)*1020+2)/1024*[1,.5]+[0,.5]);VW.append(W[a]);PT.append(2)
             if mp[(a,b)] not in ix: ix.append(mp[(a,b)])
         for i in range(1,len(ix)-1): TR.append([ix[0],ix[i],ix[i+1]])
+    rs=set(rd.tolist()); ed={(f[i],f[(i+1)%4]) for f in F_ for i in range(4) if f[i]!=f[(i+1)%4]}; uvs={a:VU[j] for (a,_),j in mp.items()}; um={}
+    for a in rs:
+        h=N[a]*[1,0,1]; h=h/max(np.linalg.norm(h),1e-6); um[a]=[len(VP)+k for k in range(4)]
+        for r,y_,n_ in((0,0,h),(-.0009,.0013,h*.5+[0,.85,0]),(-.0022,.0011,h*-.5+[0,.85,0]),(-.0052,-.0055,-h)): VP.append(P[a]+h*r+[0,y_,0]);VN.append(n_/np.linalg.norm(n_));VU.append(uvs[a]);VW.append(W[a]);PT.append(2)
+    for a,b in ed:
+        if a in rs and b in rs and (b,a) not in ed:
+            for k in range(3): i,j,l,m_=um[b][k],um[a][k],um[a][k+1],um[b][k+1]; TR.extend([[i,j,l],[i,l,m_]])
     # Mund: Zaehne, Zahnfleisch und Zunge aus dem Scan. Nur was bei leicht offenem Mund zu sehen ist.
     kM=[]; k2=[]
     for art,(a,b),(c,d) in((3,(14034,17006),(14062,17039)),(4,(17006,21496),(17039,21451))):
