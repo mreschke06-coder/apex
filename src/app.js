@@ -55,7 +55,8 @@ const tagDerWoche=t=>{const m=D.montag();m.setDate(m.getDate()+(t+6)%7);return D
 function woche(){const h=heuteTag(),S=D.daten().sitzungen;let n=0;
   $('#woche').innerHTML=[1,2,3,4,5,6].map(t=>{const d=tagDerWoche(t),ok=S.some(s=>s.tag==d&&s.wt==t);n+=ok;return`<button class="tag${ok?' ok':''}${t==h?' heute':''}${t==jetztTag()?' an':''}" data-t="${t}" aria-label="${TAGNAME[t]}, ${esc(TAGE[t].typ)}${ok?', erledigt':''}"><i></i><span>${TAGNAME[t].slice(0,2)}</span><em>${esc(TAGE[t].typ.replace(' + Cardio',''))}</em></button>`}).join('');
   $('#woche').onclick=e=>{const b=e.target.closest('.tag');if(b){wahl=+b.dataset.t==h?null:+b.dataset.t;start()}};
-  {const w=wochenSaetze(D),f=w.g.filter(x=>x.ist>=x.soll*.9).length,N=S.length;$('#zur-woche small').textContent=f?`${f} von ${w.g.length} Muskelgruppen sind für diese Woche fertig`:w.g.some(x=>x.ist)?'Was schon dran war und was noch fehlt':'Füllt sich mit jedem Training';$('#zum-buch small').textContent=N?`${N} ${N==1?'Einheit':'Einheiten'}, zum Ansehen und Ändern`:'Noch leer'}
+  {const w=wochenSaetze(D),f=w.g.filter(x=>x.ist>=x.soll*.9).length,N=S.length;$('#zur-woche small').textContent=f?`${f} von ${w.g.length} Muskelgruppen sind für diese Woche fertig`:w.g.some(x=>x.ist)?'Was schon dran war und was noch fehlt':'Füllt sich mit jedem Training';$('#zum-buch small').textContent=N?`${N} ${N==1?'Einheit':'Einheiten'}, zum Ansehen und Ändern`:'Noch leer';
+    const g=D.kilos().at(-1),vor=g&&Math.round((D.ausTag(D.tag())-D.ausTag(g.tag))/864e5);$('#zur-waage small').textContent=!g?'Zeigt dir, ob du genug isst, um Muskeln aufzubauen':vor<1?'Heute eingetragen':vor==1?'Gestern eingetragen':`Zuletzt vor ${vor} Tagen`}
   const wf=wochen();$('#woche-info').textContent=n?`${n} von 6 geschafft${wf>1?` · ${wf} Wochen in Folge dabei`:''}`:wf>1?`${wf} Wochen in Folge dabei`:'Jedes Training legt eine Platte auf.'}
 // Eine Woche zaehlt ab 4 Einheiten: ein verpasster Tag kostet nichts.
 function wochen(){const z={};D.daten().sitzungen.forEach(s=>{const k=D.tag(D.montag(D.ausTag(s.tag)));(z[k]??=new Set()).add(s.tag)});let m=D.montag(),n=0;if((z[D.tag(m)]?.size||0)>=4)n++;for(;;){m.setDate(m.getDate()-7);if((z[D.tag(m)]?.size||0)>=4)n++;else return n}}
@@ -165,7 +166,7 @@ const KS=koerperSeite({B,D,ruhig,zumStart:()=>start(),zeigeFigur(){figurAn=true;
   bereit.then(()=>{groesse();B.zoom=1.06;B.linienAn=false;B.zeige('stand',{dauer:ruhig?0:2200});B.los()})}});
 
 const TB=tagebuch({B,D,ruhig,bereit,zurStart:()=>start(),neuMalen(){woche();schritte();stand();if(lauf)notiz();},zeige(){figurAn=true;bereit.then(()=>{groesse();B.zoom=1.06;B.linienAn=true;B.los()})}});
-$('#zur-woche').onclick=()=>TB.woche();$('#zum-buch').onclick=()=>TB.buch();
+$('#zur-woche').onclick=()=>TB.woche();$('#zum-buch').onclick=()=>TB.buch();$('#zur-waage').onclick=()=>TB.waage();
 
 /* ---------- Ton, Bildschirm wach halten, Sichern ---------- */
 // 'ambient': der Timer-Ton mischt sich unter laufende Musik und haelt sie nie an

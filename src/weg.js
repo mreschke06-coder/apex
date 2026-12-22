@@ -35,3 +35,10 @@ export function mehr(id,k,g,w){const a=D.verlauf(id).at(-1)?.s[k]||PLAN[id].stan
 // Figur vom Anfang gegen heute, groesste Veraenderungen zuerst. Auch Rueckschritte stehen da.
 export function koerperWeg(a,b,namen){const r=Object.keys(namen).filter(k=>a[k]!=null&&b[k]!=null).map(k=>[k,b[k]-a[k]]).filter(x=>Math.abs(x[1])>=(x[0]=='kfa'?.5:2)).sort((x,y)=>Math.abs(y[1])*(y[0]=='kfa'?4:1)-Math.abs(x[1])*(x[0]=='kfa'?4:1)).slice(0,3);
   return r.map(([k,d])=>`${namen[k]} ${d>0?'+':'−'}${de(Math.abs(d),k=='kfa'?1:0)}${k=='kfa'?' %':''}`).join(' · ')}
+// Wohin geht das Koerpergewicht, und passt das zum Muskelaufbau? Wer sein Essen nicht aendern will, bekommt keinen Rat dazu.
+export function kiloSatz(D,kfa){const t=D.kiloTrend(),fest=D.fest();if(!t)return'';const e=x=>Math.abs(x).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1}),p=t.proWoche;
+  if(p<-1)return`Du nimmst gerade schnell ab, etwa ${e(t.kg)} kg pro Woche. ${fest?'Das bremst den Muskelaufbau deutlich.':'Iss etwas mehr, sonst gehen auch Muskeln verloren.'}`;
+  if(p<-.15)return`Du nimmst langsam ab, etwa ${e(t.kg)} kg pro Woche. ${fest?'Muskeln wachsen so langsamer.':'Für mehr Muskeln sollte dein Gewicht gleich bleiben oder leicht steigen.'}`;
+  if(p<=.15)return'Dein Gewicht bleibt gleich. Gerade nach einer Trainingspause baust du auch so Muskeln auf.';
+  if(p<=.5||kfa<=10)return`Du nimmst langsam zu, etwa ${e(t.kg)} kg pro Woche. Das passt zum Muskelaufbau.`;
+  return`Dein Gewicht steigt recht schnell, etwa ${e(t.kg)} kg pro Woche. Ein Teil davon wird Fett sein.${fest?'':' Schau, was du nebenbei isst und trinkst.'}`}

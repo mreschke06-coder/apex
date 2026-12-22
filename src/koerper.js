@@ -2,7 +2,7 @@
 import * as V from './tresor.js';
 import * as A from './auswertung.js';
 import {STANDARD,EIGEN} from './buehne.js';
-import {koerperWeg,seit} from './weg.js';
+import {koerperWeg,seit,kiloSatz} from './weg.js';
 const $=(s,e=document)=>e.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),G=A.GRUPPEN,NAME={...Object.fromEntries(G),kfa:'Körperfett'};
 const datum=t=>{const[a,b,c]=t.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})},komma=x=>String(x).replace('.',',');
 const wochen=(a,b)=>Math.max(0,Math.round((new Date(b)-new Date(a))/6048e5)),ease=t=>t*t*(3-2*t);
@@ -35,8 +35,8 @@ export function koerperSeite({B,D,ruhig,zeigeFigur,zumStart}){
   $('#k-weg').onclick=()=>{D.figurSetzen(null);sicht='jetzt';wandle(STANDARD);regler();kopf()};
   /* Essen und Gewicht: freiwillig, hilft bei der Einschaetzung */
   const kiloText=()=>{const k=D.kilos(),g=D.cm();if(!k.length)return g?`nicht angegeben. Größe: ${g} cm.`:'';const t=D.kiloTrend(),l=k.at(-1);return`zuletzt ${komma(l.kg)} kg am ${l.tag}${t?`, in den letzten ${t.wochen} Wochen etwa ${komma(t.kg.toFixed(2))} kg pro Woche`:''}.${g?` Größe: ${g} cm.`:''}`};
-  function essenZeigen(){const k=D.kilos(),l=k.at(-1),t=D.kiloTrend(),kfa=jetzt().kfa;$('#e-text').value=D.essen();$('#e-fest').checked=D.fest();const fest=D.fest();$('#e-cm').value=D.cm()||'';$('#e-cm').placeholder='cm';$('#e-kilo').value=l?.tag==D.tag()?komma(l.kg):'';$('#e-kilo').placeholder=l?komma(l.kg):'kg';
-    $('#e-stand').textContent=!l?'':!t?`Zuletzt ${komma(l.kg)} kg. Ab zwei Wochen Abstand siehst du hier die Richtung.`:t.proWoche<-1?`Du nimmst gerade schnell ab, etwa ${komma(Math.abs(t.kg).toFixed(1))} kg pro Woche. ${fest?'Das bremst den Muskelaufbau deutlich.':'Iss etwas mehr, sonst gehen auch Muskeln verloren.'}`:t.proWoche>.5&&kfa>10?`Dein Gewicht steigt recht schnell, etwa ${komma(t.kg.toFixed(1))} kg pro Woche. Ein Teil davon wird Fett sein.${fest?'':' Schau, was du nebenbei isst und trinkst.'}`:`Zuletzt ${komma(l.kg)} kg. Die Richtung passt.`}
+  function essenZeigen(){const k=D.kilos(),l=k.at(-1),t=D.kiloTrend(),kfa=jetzt().kfa;$('#e-text').value=D.essen();$('#e-fest').checked=D.fest();$('#e-cm').value=D.cm()||'';$('#e-cm').placeholder='cm';$('#e-kilo').value=l?.tag==D.tag()?komma(l.kg):'';$('#e-kilo').placeholder=l?komma(l.kg):'kg';
+    $('#e-stand').textContent=!l?'':!t?`Zuletzt ${komma(l.kg)} kg. Ab zwei Wochen Abstand siehst du hier die Richtung.`:kiloSatz(D,kfa)}
   $('#e-ok').onclick=()=>{const v=$('#e-kilo').value.trim().replace(',','.'),z=+v,i=$('#e-info');if(v&&!(z>=30&&z<=250))return i.textContent='Bitte ein Gewicht in Kilo eintragen, zum Beispiel 72,5.';const g=$('#e-cm').value.trim().replace(',','.'),gz=Math.round(+g<3?+g*100:+g);if(g&&!(gz>=120&&gz<=230))return i.textContent='Bitte die Größe in Zentimetern eintragen, zum Beispiel 180.';D.essenSetzen($('#e-text').value);D.festSetzen($('#e-fest').checked);if(g)D.cmSetzen(gz);if(v)D.kiloSetzen(Math.round(z*10)/10);essenZeigen();i.textContent='Gespeichert.'};
   /* Code */
   const dlg=$('#k-code');let wartet=null,modus='neu',grund='';

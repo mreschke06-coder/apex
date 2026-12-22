@@ -61,6 +61,20 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
     const f=$('.faden',e),c=$('.punkt',e),z=$('.zettel',e),hin=ev=>{const r=e.getBoundingClientRect(),x=ev.clientX-r.left;let i=0;P.forEach((y,k)=>{if(Math.abs(y[0]-x)<Math.abs(P[i][0]-x))i=k});f.toggleAttribute('hidden',false);f.setAttribute('transform',`translate(${P[i][0].toFixed(1)} 0)`);c.setAttribute('cx',P[i][0]);c.setAttribute('cy',P[i][1]);const v=q[i].p;z.hidden=false;$('b',z).textContent=zahl(v);$('span',z).textContent=`${kurzTag(q[i].tag)}: ${sag(q[i])}`;const b=z.offsetWidth;z.style.transform=`translate(${Math.max(0,Math.min(W0-b,P[i][0]-b/2)).toFixed(0)}px,0)`};
     e.onpointerdown=ev=>{try{e.setPointerCapture(ev.pointerId)}catch{}hin(ev)};e.onpointermove=ev=>{if(ev.pointerType=='mouse'||ev.buttons)hin(ev)}}
 
+  /* ---------- Koerpergewicht ---------- */
+  const kg1=x=>x.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});let wahl=null;
+  function waage(){const k=D.kilos(),l=k.at(-1),heut=D.tag(),da=l?.tag==heut,q=k.map(e=>({tag:e.tag,p:e.kg})),t=D.kiloTrend(),x=wahl??l?.kg??null;
+    innen.innerHTML=`<h1>Gewicht</h1><p class="unter">Einmal pro Woche reicht: morgens, vor dem Essen. Von Tag zu Tag ist bis zu 1 kg Unterschied normal.</p>
+     <form id="w-form" class="waage"><div class="stepper"><button type="button" data-d="-1" aria-label="0,1 kg weniger"${x==null?' disabled':''}>${I(MINUS)}</button><label><input id="w-kg" inputmode="decimal" autocomplete="off" aria-label="Gewicht in Kilo" placeholder="70,0" value="${x==null?'':kg1(x)}"><small>kg</small></label><button type="button" data-d="1" aria-label="0,1 kg mehr"${x==null?' disabled':''}>${I(PLUS)}</button></div><button class="haupt" id="w-ok">${da?'Heute ändern':'Für heute eintragen'}</button></form><p class="leise" id="w-info" role="status"></p>
+     ${q.length>1?`<div id="kurve" class="kurve" role="img" aria-label="Gewicht von ${kg1(q[0].p)} auf ${kg1(l.kg)} Kilo in ${q.length} Einträgen"></div>`:''}
+     <p class="unter">${t?esc(W.kiloSatz(D,D.figur()?.kfa)):l?'Sobald zwischen zwei Einträgen zwei Wochen liegen, siehst du hier, wohin es geht.':'Dein Gewicht zeigt dir, ob du genug isst, um Muskeln aufzubauen.'}</p>
+     ${k.length?`<h2>Einträge</h2><ul class="liste knoepfe">${k.slice().reverse().map(e=>`<li><button data-weg="${e.tag}"><span><b>${kg1(e.kg)} kg</b><small>${esc(kurzTag(e.tag))}</small></span><em></em></button></li>`).join('')}</ul><p class="leise">Vertippt? Tippe auf einen Eintrag, um ihn zu löschen.</p>`:''}`;
+    if(q.length>1)kurve($('#kurve'),q,()=>'gewogen',{frei:1,e:' kg',n:1});
+    const f=$('#w-kg'),lies=()=>{const v=+f.value.trim().replace(',','.');return v>=30&&v<=250?Math.round(v*10)/10:null};
+    $('#w-form').onsubmit=e=>{e.preventDefault();const v=lies();if(v==null)return $('#w-info').textContent='Bitte ein Gewicht in Kilo eintragen, zum Beispiel 72,5.';wahl=null;D.kiloSetzen(v);f.blur();nochmal();$('#w-info').textContent='Gespeichert. Bleibt nur auf deinem Gerät.'};
+    innen.onclick=e=>{const b=e.target.closest('.stepper button'),w=e.target.closest('[data-weg]');if(b){const v=lies();if(v!=null){wahl=Math.round((v+.1*b.dataset.d)*10)/10;f.value=kg1(wahl)}}
+      else if(w){if(w.dataset.ja){D.kiloSetzen(null,w.dataset.weg);nochmal()}else{w.dataset.ja=1;$('em',w).textContent='Löschen?'}}}}
+
   /* ---------- Tagebuch ---------- */
   const dauer=s=>{const m=Math.round((s.ende-s.beginn)/6e4);return m>4&&m<240?`${m} Min`:''},saetze=s=>Object.entries(s.ueb).reduce((a,[id,x])=>a+(PLAN[id]?.art=='lauf'?0:x.length),0);
   function buch(){const S=D.daten().sitzungen,n=S.length,heut=D.tag(),W0=Math.max(8,Math.min(26,Math.floor((innen.clientWidth-40+4)/19))),mo=D.montag(),von=new Date(mo);von.setDate(von.getDate()-7*(W0-1));const da=new Map();S.forEach(s=>da.set(s.tag,s));
@@ -97,4 +111,4 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
     bereit.then(()=>B.karte({karte,von:neu?kam.von:alt,bis:z,ziel:zi,ziel0:neu?zi:altZ,linien:g?g[1].slice(0,3):[],haupt:g&&voll(w.g[gew])?g[1]:[],dauer:ruhig?0:neu?2200:1100}));lage=z;ziel0=zi}
   $('#m-liste').onclick=e=>{const b=e.target.closest('button');if(!b)return;gew=gew==+b.dataset.i?-1:+b.dataset.i;wocheMalen()};
   $('#m-vor').onclick=()=>{rueck++;wocheMalen()};$('#m-nach').onclick=()=>{rueck--;wocheMalen()};$('#m-zu').onclick=()=>{seite.hidden=true;zurStart()};
-  return{verlauf:id=>auf(PLAN[id].name,()=>verlauf(id)),buch:()=>auf('Tagebuch',buch),woche,offen:()=>!box.hidden}}
+  return{verlauf:id=>auf(PLAN[id].name,()=>verlauf(id)),buch:()=>auf('Tagebuch',buch),waage:()=>{wahl=null;auf('Gewicht',waage)},woche,offen:()=>!box.hidden}}
