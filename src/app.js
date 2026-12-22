@@ -27,7 +27,10 @@ function geste(){let n=3;try{n=+localStorage.getItem('stetig-kugel')||0}catch{}i
 function gesteWeg(){$('#geste').hidden=true;try{localStorage.setItem('stetig-kugel',9)}catch{}}
 setInterval(()=>{if(!B.fps||document.hidden)return;const e=$('#takt');e.hidden=false;e.textContent=`3D läuft gerade mit ${Math.round(B.fps)} Bildern pro Sekunde`+(B.fps>24&&B.fps<36?'. Ist der Stromsparmodus an? Er begrenzt auf 30.':'.')},2000);
 function zeige(id){bereit.then(()=>{const p=PLAN[id];groesse();B.zoom*={curls:1.14,hammercurls:1.14,laufen:1.2,intervalle:1.2,...(lauf?{}:{deadbug:1.05})}[id]||1;B.linienAn=!!lauf;B.zeige(id,{tempo:p.tempo||[2,1,3],platte:p.art=='platte'?Math.round(D.letzter(id)[0][0]):undefined,dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)B.halt();else{B.los();wach()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)B.halt();else{B.los();wach();if(B.verloren)setTimeout(retten,4000)}});
+canvas.addEventListener('webglcontextlost',()=>setTimeout(retten,6000));
+// Kommt die Grafik nicht von selbst zurueck, einmal neu laden. Ein laufendes Training geht danach weiter.
+function retten(){if(!B.verloren||document.hidden)return;try{const k='apex.neu';if(Date.now()-(+sessionStorage.getItem(k)||0)<12e4)return;sessionStorage.setItem(k,Date.now());location.reload()}catch{}}
 
 /* ---------- Start ---------- */
 let lauf=null,reihe=null; // lauf = laufendes Training
@@ -66,7 +69,7 @@ const wert=W.wert;
 function linie(w){const W=64,H=20,a=Math.min(...w),b=Math.max(...w),r=b-a||1,k=w.slice(-12);const q=k.map((v,i)=>[2+i*(W-4)/(k.length-1),b==a?H/2:H-3-(v-a)/r*(H-6)]);return`<svg class="spur" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${q.map(x=>x.map(y=>y.toFixed(1)).join(' ')).join('L')}"/><circle cx="${q.at(-1)[0]}" cy="${q.at(-1)[1]}" r="2.400"/></svg>`}
 
 /* ---------- Training ---------- */
-function training(t,i,kurz=0){const tg=tagDerWoche(t),d=D.daten();if(d.laufend&&(d.laufend.wt!=t||d.laufend.tag!=tg))offenSichern();if(!d.laufend||d.laufend.wt!=t||d.laufend.tag!=tg)d.laufend={wt:t,tag:tg,beginn:Date.now(),ueb:{},i,kurz};lauf=d.laufend;lauf.i=i||naechste(lauf)||0;D.sichern();
+function training(t,i,kurz=0){const tg=tagDerWoche(t),d=D.daten();if(d.laufend&&(d.laufend.wt!=t||d.laufend.tag!=tg))offenSichern();if(!d.laufend||d.laufend.wt!=t||d.laufend.tag!=tg)d.laufend={wt:t,tag:tg,beginn:Date.now(),ueb:{},i,kurz};lauf=d.laufend;delete lauf.zu;lauf.i=i||naechste(lauf)||0;D.sichern();
   document.body.classList.add('train');$('#start').hidden=true;$('#training').hidden=false;$('#training').prepend(halter);scrollTo(0,0);ton(true);wach();uebung(lauf.i);geste()}
 const liste=l=>l.kurz?KURZ[l.wt]:TAGE[l.wt].ueb,ids=()=>liste(lauf);
 const zustand=id=>{const p=PLAN[id];if(!lauf.ueb[id]){const r=D.runter(id,lauf.tag);if(r)lauf.ueb[id]={s:Array.from({length:D.saetze(id)},()=>({g:r.g,w:r.w,ok:0})),a:0,hin:{text:r.text,grund:r.grund,alt:D.vorlage(id,D.saetze(id))}}}return lauf.ueb[id]??={s:D.vorlage(id,D.saetze(id)).map(x=>({g:x[0],w:x[1],ok:0})),a:0,runden:p.runden}};
@@ -114,10 +117,12 @@ function geschafft(z,p){fuehl();const x=z.s[z.a],war=x.ok;x.ok=1;x.t=Date.now();
 
 /* ---------- Timer: rechnet mit Uhrzeit, laeuft also auch im Hintergrund richtig weiter ---------- */
 let uhr=null,tick=0;
-function timer(sek,name,dann,o={}){uhr={ende:Date.now()+sek*1000,ges:sek,name,dann,...o};$('#timer').hidden=false;$('.blatt').classList.add('pause');$('#timer').classList.toggle('halten',!!o.halten);clearInterval(tick);tick=setInterval(zeit,200);zeit()}
-function timerAus(){uhr=null;clearInterval(tick);$('#timer').hidden=true;$('.blatt').classList.remove('pause')}
+function timer(sek,name,dann,o={}){uhr={ende:Date.now()+sek*1000,ges:sek,name,dann,...o};$('#timer').hidden=false;$('.blatt').classList.add('pause');$('#timer').classList.toggle('halten',!!o.halten);clearInterval(tick);tick=setInterval(zeit,200);merken();zeit()}
+// Die Pause steht auch im laufenden Training, damit sie einen Neustart der App uebersteht
+function merken(){if(!lauf)return;if(uhr&&!uhr.dann)lauf.pause={ende:uhr.ende,ges:uhr.ges};else delete lauf.pause;D.sichern()}
+function timerAus(){const p=uhr;uhr=null;if(p)merken();clearInterval(tick);$('#timer').hidden=true;$('.blatt').classList.remove('pause')}
 function zeit(){if(!uhr)return;const r=Math.max(0,(uhr.ende-Date.now())/1000);$('#t-zeit').textContent=mm(Math.ceil(r));$('#t-name').textContent=uhr.name;$('#t-ring').style.strokeDashoffset=113.1*(1-r/uhr.ges);if(r<=0){const d=uhr.dann;timerAus();piep(2);d?.()}}
-$('#t-plus').onclick=()=>{if(uhr){uhr.ende+=30000;uhr.ges+=30;zeit()}};$('#t-weg').onclick=()=>{const u=uhr;timerAus();if(u?.halten)male()};
+$('#t-plus').onclick=()=>{if(uhr){uhr.ende+=30000;uhr.ges+=30;merken();zeit()}};$('#t-weg').onclick=()=>{const u=uhr;timerAus();if(u?.halten)male()};
 
 /* ---------- Laufen ---------- */
 function maleLauf(id,p,F){$('#u-warm').hidden=$('#u-belegt').hidden=true;const z=lauf.ueb[id]??={runden:p.runden},ph=p.phasen(z.runden),ges=ph.reduce((a,x)=>a+x[1],0);
@@ -152,7 +157,7 @@ function abschluss(){const l=lauf,d=D.daten(),ganz=liste(l).every(komplett);time
   // Zu frueh beendet? Ein Tipp holt das Training zurueck.
   const w=$('#f-doch');w.hidden=ganz;w.onclick=()=>{D.austragen(neuS);D.daten().laufend=l;training(l.wt,l.i,l.kurz)}}
 $('#f-ok').onclick=()=>{wahl=null;start()};
-$('#zu').onclick=()=>{timerAus();clearInterval(reihe);const l=lauf;if(l&&!Object.keys(l.ueb).some(id=>l.ueb[id].ok||l.ueb[id].an||l.ueb[id].vor||l.ueb[id].s?.some(x=>x.ok))){D.daten().laufend=null;D.sichern()}start()};
+$('#zu').onclick=()=>{timerAus();clearInterval(reihe);const l=lauf;if(l&&!Object.keys(l.ueb).some(id=>l.ueb[id].ok||l.ueb[id].an||l.ueb[id].vor||l.ueb[id].s?.some(x=>x.ok))){D.daten().laufend=null;D.sichern()}else if(l){l.zu=1;D.sichern()}start()};
 $('#beenden').onclick=()=>abschluss();
 
 /* ---------- Deine Figur (src/koerper.js) ---------- */
@@ -186,7 +191,10 @@ if('serviceWorker'in navigator&&/github\.io$|^localhost$/.test(location.hostname
   // Neue Fassung: beim Oeffnen und bei jeder Rueckkehr nachsehen, im Hintergrund laden, nur auf der Startseite wechseln
   const alt=!!navigator.serviceWorker.controller;let neu=false;const wechsel=()=>{if(neu&&!lauf&&!$('#start').hidden&&!$('#start details[open]'))location.reload()};
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){wechsel();r.update().catch(()=>{})}})).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(alt)neu=true;wechsel()})}
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(alt)neu=true;wechsel()});
+  B.veraltet=()=>neu&&(location.reload(),true)} // neue Dateien passen nicht zur alten Seite: dann ganz neu laden
 globalThis.__stetig={B,D,start,TB};
 start();
+// Hat das iPhone die App mitten im Training geschlossen, geht es genau dort weiter
+{const l=D.daten().laufend;if(l&&!l.zu&&Date.now()-zuletzt(l)<36e5){const p=l.pause;training(l.wt,l.i,l.kurz);const r=p?(p.ende-Date.now())/1000:0;if(r>1){timer(r,'Pause',null);uhr.ges=Math.max(p.ges,r);zeit()}}}
 bereit.catch(()=>document.body.classList.add('ohne3d'));

@@ -1,6 +1,6 @@
 // Buehne: Licht, Boden, Kamerafahrt, Tempo-Ablauf, Muskelnamen.
 import * as T from 'three';
-import {ladeFigur} from './figur.js';
+import {ladeFigur,neuPacken} from './figur.js';
 import {UEB,M} from './uebungen3d.js';
 import * as K from './uebungen3d.js';
 import {Gesicht,RUHE} from './gesicht.js';
@@ -19,8 +19,9 @@ export const PHASEN={brustpresse:['Drücken','Halten','Zurück'],std:['Ziehen','
 // Studio: Panorama als Hintergrund, Lichtkarte fuer Spiegelungen, gerechneter Boden (tools/studio.py, tools/licht.py)
 async function studio(r,s,basis,boden){const l=u=>new T.TextureLoader().loadAsync(basis+u);const [raum,bo,li]=await Promise.all([l('raum.webp'),l('boden.webp'),fetch(basis+'licht.bin').then(x=>x.arrayBuffer())]);
   raum.colorSpace=bo.colorSpace=T.SRGBColorSpace;raum.mapping=T.EquirectangularReflectionMapping;bo.anisotropy=8;s.background=raum;
-  const t=new T.DataTexture(new Uint16Array(li),64,32,T.RGBAFormat,T.HalfFloatType);t.mapping=T.EquirectangularReflectionMapping;t.magFilter=t.minFilter=T.LinearFilter;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;
-  const g=new T.PMREMGenerator(r);s.environment=g.fromEquirectangular(t).texture;g.dispose();t.dispose();boden.material.map=bo;boden.material.needsUpdate=true}
+  umgebung(r,s,li);boden.material.map=bo;boden.material.needsUpdate=true}
+function umgebung(r,s,li){const t=new T.DataTexture(new Uint16Array(li),64,32,T.RGBAFormat,T.HalfFloatType);t.mapping=T.EquirectangularReflectionMapping;t.magFilter=t.minFilter=T.LinearFilter;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;
+  const g=new T.PMREMGenerator(r);s.environment=g.fromEquirectangular(t).texture;g.dispose();t.dispose()}
 // Weicher Schatten, wo der Koerper den Boden beruehrt: jede Kapsel (Arm, Bein, Rumpf) nimmt dem Punkt Licht weg
 const NK=16,naehe=(mat,kap,ersatz)=>{mat.onBeforeCompile=q=>{q.uniforms.kap=kap;q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vKw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvKw=(modelMatrix*vec4(transformed,1.)).xyz;');
   q.fragmentShader=q.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vKw;uniform vec4 kap[${NK*2}];float naehe(){float o=1.;for(int i=0;i<${NK};i++){vec3 a=kap[i*2].xyz,b=kap[i*2+1].xyz-a,p=vKw-a;vec3 d=b*clamp(dot(p,b)/max(dot(b,b),1e-6),0.,1.)-p;float r=kap[i*2].w,l=max(dot(d,d),1e-6);o*=1.-.86*clamp(d.y/sqrt(l),0.,1.)*min(1.,r*r/l);}return o;}`);q.fragmentShader=ersatz(q.fragmentShader)};mat.needsUpdate=true};
@@ -28,14 +29,17 @@ export class Buehne{
   constructor(canvas,basis){this.c=canvas;this.basis=basis;const r=this.r=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:!!globalThis.__foto});
     r.toneMapping=T.CustomToneMapping;r.toneMappingExposure=1.14;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
     const s=this.s=new T.Scene();s.environmentIntensity=.86;s.backgroundIntensity=.74;
-    const k=this.key=new T.DirectionalLight('#fff0e0',3.05);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-1.35,right:1.35,top:1.45,bottom:-1.35,near:.5,far:9});k.shadow.bias=-.0004;k.shadow.normalBias=.0035;k.shadow.radius=2.2;s.add(k,k.target);
+    const k=this.key=new T.DirectionalLight('#fff0e0',3.05);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-1.35,right:1.35,top:1.45,bottom:-1.35,near:.5,far:9});k.shadow.bias=-.0004;k.shadow.normalBias=.0035;k.shadow.radius=702.2;s.add(k,k.target);
     this.rim=new T.DirectionalLight('#b9ccff',2.6);s.add(this.rim,this.rim.target);this.fill=new T.DirectionalLight('#ffd9b4',.45);s.add(this.fill,this.fill.target);
     const bo=this.boden=new T.Group(),fl=new T.Mesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));
     fl.material.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float e=length(vMapUv-.5)*2.;diffuseColor.a=1.-smoothstep(.34,.92,e);}')};
     const sch=new T.Mesh(new T.PlaneGeometry(6,6),new T.ShadowMaterial({opacity:.62,transparent:true,depthWrite:false}));sch.position.z=.002;sch.receiveShadow=true;fl.renderOrder=-2;sch.renderOrder=-1;bo.add(fl,sch);bo.rotation.x=-Math.PI/2;s.add(bo);this.fl=fl;this.sch=sch;
     this.cam=new T.PerspectiveCamera(30,1,.1,30);this.dreh=0;this.dv=0;this.laeuft=false;this.links=null;this.versatz=[0,0];this.tempo=[2,1,3];this.uhr=0;this.fahrt=1;this.linienAn=true;this.zoom=1;
     this.zieh();}
-  async lade(){[this.f]=await Promise.all([ladeFigur(this.r,this.basis),studio(this.r,this.s,this.basis.replace('modell/','studio/'),this.fl)]);this.f.koerper(this.form||STANDARD);this.s.add(this.f.mesh);naehe(this.sch.material,this.f.kap,f=>f.replace('opacity * ( 1.0 - getShadowMask() )','1.0 - naehe() * ( 1.0 - opacity * ( 1.0 - getShadowMask() ) )'));this.w=this.h=2;this.schaerfe=1;this.r.setSize(2,2,false);this.abstand=1;this.zeige('latzug',{dauer:0});await this.r.compileAsync(this.s,this.cam);const l=this.lay;this.lay=null;this.bild(performance.now());this.lay=l;this.w=0}
+  // Grafikspeicher verloren (iPhone im Hintergrund): Figur und Licht neu aufbauen, sonst bleibt sie schwarz
+  async neuAufbau(){if(this.veraltet?.())return;const lief=this.laeuft;this.halt();try{const li=await fetch(this.basis.replace('modell/','studio/')+'licht.bin').then(x=>x.arrayBuffer());await neuPacken(this.r,this.basis,this.f.uni);umgebung(this.r,this.s,li)}finally{if(lief&&!document.hidden)this.los();else this.bild(performance.now())}}
+  async lade(){[this.f]=await Promise.all([ladeFigur(this.r,this.basis),studio(this.r,this.s,this.basis.replace('modell/','studio/'),this.fl)]);this.f.koerper(this.form||STANDARD);this.s.add(this.f.mesh);naehe(this.sch.material,this.f.kap,f=>f.replace('opacity * ( 1.0 - getShadowMask() )','1.0 - naehe() * ( 1.0 - opacity * ( 1.0 - getShadowMask() ) )'));this.w=this.h=2;this.schaerfe=1;this.r.setSize(2,2,false);this.abstand=1;this.zeige('latzug',{dauer:0});await this.r.compileAsync(this.s,this.cam);const l=this.lay;this.lay=null;this.bild(performance.now());this.lay=l;this.w=0;
+    this.c.addEventListener('webglcontextlost',()=>{this.verloren=true});this.c.addEventListener('webglcontextrestored',()=>{this.verloren=false;this.neuAufbau().catch(()=>{})})}
   // Ansicht von Hand wie auf einer Kugel: ein Finger dreht in alle Richtungen, auch ueber den Kopf und unter den Boden,
   // zwei Finger zoomen und verschieben, zweimal tippen holt nah heran. kugel=false (Startseite): senkrecht wischen scrollt die Seite.
   zieh(){const c=this.c,pt=new Map();let tip=0,weg=0,ab=0,mitte=null;this.nzoom=this.vzoom=1;this.neig=this.vneig=0;this.pan=[0,0,0];this.vpan=[0,0,0];this.az=this.el=this.dn=0;this.sinn=1;this.haelt=false;const schieb=(x,y)=>{const a=this.az,e=this.el;this.pan[0]+=x*Math.cos(a)-y*Math.sin(e)*Math.sin(a);this.pan[1]+=y*Math.cos(e);this.pan[2]-=x*Math.sin(a)+y*Math.sin(e)*Math.cos(a)};
@@ -83,7 +87,7 @@ export class Buehne{
     const li=(l,a,h,r)=>{l.position.set(z0.x+Math.sin(az+a*rad)*r,h,z0.z+Math.cos(az+a*rad)*r);l.target.position.copy(z0)};li(this.key,-52,4.3,2.6);li(this.rim,152,2.6,3.4);li(this.fill,60,1.4,3);this.schattenfeld(z,d);{const h=this.f.uni.haare.material.uniforms;h.l1.value.copy(this.key.position).sub(z0).normalize();h.c1.value.copy(this.key.color).multiplyScalar(this.key.intensity);h.l2.value.copy(this.rim.position).sub(z0).normalize();h.c2.value.copy(this.rim.color).multiplyScalar(this.rim.intensity);h.bild.value.set(this.c.width,this.c.height)}{const t=Math.max(0,-se);this.fill.intensity=.45+2.3*t;if(t>0)this.fill.position.lerp(this.cam.position,Math.min(1,t*1.6))}
     this.r.render(this.s,this.cam);if(this.marken&&this.lay)this.setzLinien(fr,dt)}
   // Beim Heranzoomen gehoert der ganze Schatten dem sichtbaren Ausschnitt: feine Kanten statt Treppen
-  schattenfeld(z,d){const k=this.key.shadow,c=k.camera,g=Math.min(1.4,Math.max(.16,Math.tan(this.cam.fov*rad/2)*d*1.45*Math.max(1,this.cam.aspect))),eng=g<1.05,h=eng?g:1.4;if(eng)this.key.target.position.copy(z),this.key.position.add(z).sub(this.ziel);if(Math.abs(c.right-h)>.001){c.left=-h;c.right=h;c.top=h*1.04;c.bottom=-h;c.updateProjectionMatrix()}k.radius=2.2*Math.min(1.8,Math.max(1,Math.sqrt(1.35/h)));k.normalBias=.0035*Math.max(.35,h/1.4)}
+  schattenfeld(z,d){const k=this.key.shadow,c=k.camera,g=Math.min(1.4,Math.max(.16,Math.tan(this.cam.fov*rad/2)*d*1.45*Math.max(1,this.cam.aspect))),eng=g<1.05,h=eng?g:1.4;if(eng)this.key.target.position.copy(z),this.key.position.add(z).sub(this.ziel);if(Math.abs(c.right-h)>.001){c.left=-h;c.right=h;c.top=h*1.04;c.bottom=-h;c.updateProjectionMatrix()}k.radius=2.2*Math.min(1.8,Math.max(1,Math.sqrt(1.35/h)))+100*Math.round(Math.min(30,10.2/h));k.normalBias=.0035*Math.max(.35,h/1.4)}
   setzLinien(fr,dt=1/60){const zieht=1-Math.exp(-dt*7.5);const w=this.w,h=this.h,li=[],re=[];const sicht=fr>.9&&this.linienAn&&Math.abs(this.dv)<.6&&Math.abs(this.dn)<.6&&this.vzoom<1.3;
     for(const m of this.marken){let best=null;for(const s of(this.u.seite?[this.u.seite]:'LR')){const q=this.f.punkt(m.m,s);if(!q)continue;const r=this.cam.position.clone().sub(q.p),fern=r.length(),zu=r.normalize().dot(q.n),wert=zu-fern*2.2+(m.s==s?.15:0);if(!best||wert>best.wert)best={...q,zu,s,wert}}
       if(!best)continue;m.s=best.s;const p=best.p.clone().project(this.cam);m.px=(p.x*.5+.5)*w;m.py=(-p.y*.5+.5)*h;m.ok=best.zu>(this.gemeldet?.02:-.35);(m.px<w*.5?li:re).push(m)}

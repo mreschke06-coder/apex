@@ -8,10 +8,12 @@ const twistOf=(q,ax)=>{const d=q.x*ax.x+q.y*ax.y+q.z*ax.z;const t=new T.Quaterni
 const part=(q,f)=>new T.Quaternion().slerp(q.w<0?new T.Quaternion(-q.x,-q.y,-q.z,-q.w):q,f);
 
 export const GRUPPEN=['brust','schultern','ruecken','arme','unterarme','bauch','beine'];
-const lade=(u)=>new T.TextureLoader().loadAsync(u), roh=async u=>{const a=await fetch(u);return new Response(a.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
+export const lade=(u)=>new T.TextureLoader().loadAsync(u), roh=async u=>{const a=await fetch(u);return new Response(a.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
 // Drei Graubilder untereinander (Neigung x, Neigung y, Licht in Falten) auf der Grafikkarte zu einer Karte packen
 function packen(r,t,vier=0){t.colorSpace=T.NoColorSpace;t.format=T.RedFormat;t.generateMipmaps=false;t.minFilter=t.magFilter=T.NearestFilter;const w=t.image.width,h=t.image.height/(3+vier),z=new T.WebGLRenderTarget(w,h,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,anisotropy:8});
   const m=new T.ShaderMaterial({uniforms:{t:{value:t},f:{value:3+vier}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform sampler2D t;uniform float f;void main(){float v=u.y/f,e=1./f;gl_FragColor=vec4(texture2D(t,vec2(u.x,v+(f-1.)*e)).r,texture2D(t,vec2(u.x,v+(f-2.)*e)).r,texture2D(t,vec2(u.x,v+(f-3.)*e)).r,f>3.5?texture2D(t,vec2(u.x,v)).r:1.);}',depthTest:false,depthWrite:false,toneMapped:false}),q=new T.Mesh(new T.PlaneGeometry(2,2),m),s=new T.Scene();s.add(q);const alt=r.getRenderTarget();r.setRenderTarget(z);r.render(s,new T.OrthographicCamera(-1,1,1,-1,0,1));r.setRenderTarget(alt);t.dispose();m.dispose();q.geometry.dispose();return z.texture}
+// Nimmt das iPhone der App im Hintergrund den Grafikspeicher weg, sind die gepackten Karten leer: neu laden und neu packen
+export async function neuPacken(r,basis,uni){const k=['form','kopfform'],t=await Promise.all(k.map(n=>lade(basis+n+'.webp')));k.forEach((n,i)=>{uni[n].value.dispose();uni[n].value=packen(r,t[i])})}
 export async function ladeFigur(r,basis){
   const [meta,buf,ids,haut,kopf,fo,kf,zb,zt,faser]=await Promise.all([fetch(basis+'figur.json').then(r=>r.json()),roh(basis+'figur.bin'),bildDaten(basis+'muskeln.png'),lade(basis+'haut.webp'),lade(basis+'kopf.webp'),lade(basis+'form.webp'),lade(basis+'kopfform.webp'),roh(basis+'zubehoer.bin'),lade(basis+'zubehoer.webp'),lade(basis+'faser.webp')]);
   for(const x of[haut,kopf,zt]){x.colorSpace=T.SRGBColorSpace;x.anisotropy=8}
@@ -81,9 +83,14 @@ const LICHTER=T.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*
 // Ruhiger, weicher Schatten ohne Bildrauschen: 5x5 Zelte statt zufaelliger Punkte
 const SCHATTEN=T.ShaderChunk.shadowmap_pars_fragment+`
 #if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF )
-float weicherSchatten(sampler2DShadow m,vec2 g,float st,float bias,float rad,vec4 c){c.xyz/=c.w;c.z+=bias;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;vec2 t=rad/g;float s=0.;
+float weicherSchatten(sampler2DShadow m,vec2 g,float st,float bias,float rad,vec4 c){c.xyz/=c.w;c.z+=bias;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;float R=floor(rad/100.);rad-=R*100.;
+	// Wie bei einer echten Studiolampe: Ist der Schattenwerfer einige Zentimeter entfernt, wird der Rand breit und weich (R), sonst bleibt er scharf (rad)
+	vec2 q=R/g,t=rad/g;float s=0.,w=0.,a=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*2.-1.;vec2 v=vec2(a,sqrt(1.-a*a));const mat2 D=mat2(-.5,.866,-.866,-.5),G=mat2(-.7374,.6755,-.6755,-.7374);
+	for(int i=0;i<3;i++){w+=2.-texture(m,vec3(c.xy+q*v*1.7,c.z-.0030))-texture(m,vec3(c.xy-q*v.yx*.8,c.z-.0075));v=D*v;}
+	if(w>0.){w=min(1.,w*.27);t=mix(t,q,w)*2.3;c.z-=.0011*w;
+		for(int i=0;i<14;i++){s+=texture(m,vec3(c.xy+t*v*sqrt((float(i)+.5)/14.),c.z));v=G*v;}return mix(1.,s/14.,st);}
 	s+=texture(m,c.xyz)*4.;s+=(texture(m,vec3(c.xy+t*vec2(1.,.33),c.z))+texture(m,vec3(c.xy+t*vec2(-.33,1.),c.z))+texture(m,vec3(c.xy+t*vec2(-1.,-.33),c.z))+texture(m,vec3(c.xy+t*vec2(.33,-1.),c.z)))*3.;
-	s+=(texture(m,vec3(c.xy+t*vec2(1.5,1.9),c.z))+texture(m,vec3(c.xy+t*vec2(-1.9,1.5),c.z))+texture(m,vec3(c.xy+t*vec2(-1.5,-1.9),c.z))+texture(m,vec3(c.xy+t*vec2(1.9,-1.5),c.z)))*1.5+(texture(m,vec3(c.xy+t*vec2(2.3,.1),c.z))+texture(m,vec3(c.xy+t*vec2(-.1,2.3),c.z))+texture(m,vec3(c.xy+t*vec2(-2.3,-.1),c.z))+texture(m,vec3(c.xy+t*vec2(.1,-2.3),c.z)))*1.5;return mix(1.,s/28.,st);}
+	s+=(texture(m,vec3(c.xy+t*vec2(1.4,1.7),c.z))+texture(m,vec3(c.xy+t*vec2(-1.7,1.4),c.z))+texture(m,vec3(c.xy+t*vec2(-1.4,-1.7),c.z))+texture(m,vec3(c.xy+t*vec2(1.7,-1.4),c.z)))*2.;return mix(1.,s/24.,st);}
 #define getShadow weicherSchatten
 #endif
 `;

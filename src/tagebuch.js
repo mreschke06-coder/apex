@@ -2,6 +2,7 @@
 import {PLAN,TAGE,TAGNAME} from './plan.js';
 import {UEB} from './buehne.js';
 import * as W from './weg.js';
+import {TECHNIK} from './technik.js';
 const $=(s,e=document)=>e.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const de=(x,n=0)=>x.toLocaleString('de-DE',{maximumFractionDigits:n}),I=(d)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" class="l"/></svg>`;
 const PFEIL='M9 5.500l6.500 6.500L9 18.500',ZURUECK='M15 5.500L8.500 12 15 18.500',ZU='M6 6l12 12M18 6L6 18',MINUS='M6 12h12',PLUS='M6 12h12M12 6v12',HAKEN='M5 12.500l4.600 4.600L19 7.500';
@@ -29,6 +30,7 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
 
   /* ---------- Verlauf einer Uebung ---------- */
   const text=(p,s)=>[D.kurz(p,s),D.gewicht(p,[...new Set(s.map(x=>x[0]))].join(' / '))].filter(Boolean).join(' · ');
+  const technik=id=>TECHNIK[id]?`<h2>So geht es sauber</h2><dl class="technik">${['Start','Bewegung','Häufigster Fehler'].map((n,i)=>`<dt>${n}</dt><dd>${esc(TECHNIK[id][i])}</dd>`).join('')}</dl>`:'';
   function verlauf(id){if(PLAN[id].art=='lauf')return laufVerlauf(id);const p=PLAN[id],v=D.verlauf(id),basis=W.wert(p,v[0]?.s||p.stand),q=v.map(x=>({tag:x.tag,s:x.s,p:Math.round((W.wert(p,x.s)/basis-1)*100)})),l=q.at(-1);
     const best=v.flatMap(x=>x.s.map(y=>({tag:x.tag,y,w:W.wert(p,[y])}))).reduce((a,b)=>!a||b.w>a.w?b:a,null),was=p.art=='zeit'?'Haltezeit':p.art=='koerper'?'Leistung':'Kraft';
     const g=best&&D.gewicht(p,best.y[0]),bt=best&&(p.art=='zeit'?`${best.y[1]} s`:g?`${g} × ${best.y[1]}`:`${best.y[1]} Wdh.`);
@@ -36,7 +38,7 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
      ${l?`<div class="werte">${q.length<2?'':`<div><b>${l.p>0?'+':l.p<0?'−':'±'}${Math.abs(l.p)}&nbsp;%</b><small>${was} seit dem ${esc(W.seit(q[0].tag))}</small></div>`}<div><b>${esc(bt)}</b><small>Bester Satz, ${esc(W.seit(best.tag))}</small></div></div>`:''}
      ${q.length>1?`<div id="kurve" class="kurve" role="img" aria-label="${was} im Vergleich zur ersten Einheit, von ${q[0].p} auf ${l.p} Prozent in ${q.length} Einheiten"></div><p class="leise">${was} im Vergleich zur ersten Einheit${p.art=='platte'||p.art=='kg'||p.extra?', aus Gewicht und Wiederholungen gerechnet':''}. Tippe auf die Kurve für einzelne Tage.</p>`:`<p class="unter">${q.length?'Ab der zweiten Einheit siehst du hier deine Kurve.':`Noch keine Einheit eingetragen. Du startest mit ${esc(text(p,p.stand))}.`}</p>`}
      <label class="notiz"><b>Deine Notiz</b><textarea id="n-feld" rows="2" maxlength="300" placeholder="Zum Beispiel Sitzhöhe, Griff oder worauf du achten willst">${esc(D.notiz(id))}</textarea></label><p class="leise">Die Notiz siehst du beim Training direkt bei der Übung.</p>
-     ${p.tipp?`<h2>So geht es sauber</h2><p class="unter">${esc(p.tipp)}</p>`:''}
+     ${technik(id)}
      ${q.length?`<h2>Einheiten</h2><ul class="liste" id="v-liste">${q.slice().reverse().map(x=>`<li><span>${esc(kurzTag(x.tag))}</span><b>${esc(text(p,x.s))}</b></li>`).join('')}</ul>`:''}`;
     $('#n-feld').oninput=e=>D.notizSetzen(id,e.target.value);if(q.length>1)kurve($('#kurve'),q,x=>text(p,x.s))}
   // Laeufe: wie weit in der vorgesehenen Zeit. Ohne Strecke zeigt die Kurve den Puls.
@@ -46,6 +48,7 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
      ${l?`<div class="werte">${best?`<div><b>${z1(best.x[2])}&nbsp;km</b><small>Weitester Lauf, ${esc(W.seit(best.tag))}</small></div>`:''}<div><b>${v.length}</b><small>${v.length==1?'Lauf':'Läufe'} seit dem ${esc(W.seit(v[0].tag))}</small></div></div>`:''}
      ${q.length>1?`<div id="kurve" class="kurve" role="img" aria-label="${mitKm?`Strecke in ${min} Minuten`:'Puls'}, von ${z1(q[0].p)} auf ${z1(q.at(-1).p)}"></div><p class="leise">${mitKm?`Kilometer in ${min} Minuten. Kommst du beim gleichen Puls weiter, wird deine Ausdauer besser.`:'Durchschnittlicher Puls. Trägst du nach dem Lauf auch die Strecke ein, siehst du hier, wie weit du kommst.'}</p>`:`<p class="unter">${v.length?'Trag nach dem Lauf Strecke und Puls von deiner Uhr ein. Ab dem zweiten Mal siehst du hier deine Kurve.':'Noch kein Lauf eingetragen.'}</p>`}
      <label class="notiz"><b>Deine Notiz</b><textarea id="n-feld" rows="2" maxlength="300" placeholder="Zum Beispiel deine Strecke oder das Tempo am Laufband">${esc(D.notiz(id))}</textarea></label><p class="leise">Die Notiz siehst du beim Training direkt bei der Übung.</p>
+     ${technik(id)}
      ${v.length?`<h2>Läufe</h2><ul class="liste" id="v-liste">${v.slice().reverse().map(x=>`<li><span>${esc(kurzTag(x.tag))}</span><b>${esc(D.laufText(x.x))}</b></li>`).join('')}</ul>`:''}`;
     $('#n-feld').oninput=e=>D.notizSetzen(id,e.target.value);if(q.length>1)kurve($('#kurve'),q,x=>D.laufText(x.x),{frei:1,e:mitKm?' km':'',n:mitKm?1:0})}
   // Eine Linie, eine Achse. Beim Beruehren zeigt ein Fadenkreuz den naechsten Tag.
