@@ -103,13 +103,13 @@ for ST_,k_,Q_,teil_ in((ST1,ks,sh,1),):
     iu,iF=SC.innen(sv,sf,stf['ry'],len(sv)); VP.extend(sv[iu]-sn[iu]*.0022);VG.extend(np.zeros((len(iu),3)));VUV.extend(np.zeros((len(iu),2)));VW.extend(sW[iu]);PT.extend([teil_]*len(iu));VN.extend(-sn[iu]);V2.extend(-sn[iu]);RY.extend(stf['ry'][iu]); w4=np.concatenate([w4,w4[iu]]);nn4=np.concatenate([nn4,nn4[iu]]); sT=np.concatenate([sT,iF[:,[0,1,2]],iF[:,[0,2,3]]]); sv=np.concatenate([sv,sv[iu]])
     T.extend((sT+n0).tolist()); DE.extend(np.zeros(len(sv))); DM.extend((dM0[k_][nn4]*w4[:,:,None]).sum(1)); DF.extend((dF0[k_][nn4]*w4[:,:,None]).sum(1)); GRP.extend((GR0[k_][nn4]*w4[:,:,None]).sum(1)); BL.append(np.zeros((len(sv),3)));AN.append(np.zeros((len(sv),3)))
 KD=sys.argv[6]; import multiprocessing as mp_; pool=mp_.get_context('fork').Pool(1); scan=pool.apply_async(KO.scanhaut,(KD,HT.TON)); KG=KO.geometrie(KD,Pf,nV,dfi,F3,W1,Mk[0]@B,Mk[0]@dM0,Mk[0]@dF0,Mk[0]@GR0); KT=KO.teil(KG); n0=len(VP); nk=len(KT['P']); nstoff=len(T)
-VP.extend(KT['P']);VG.extend(np.zeros((nk,3)));VUV.extend(KT['UV']);VW.extend(KT['W']);PT.extend([2]*nk);VN.extend(KT['N']);V2.extend(KT['N']);RY.extend(np.zeros(nk));T.extend((KT['T']+n0).tolist());DE.extend(KT['DE']);DM.extend(KT['DM']);DF.extend(KT['DF']);GRP.extend(KT['GR']);BL.append(KT['BL']);AN.append(KT['AN']); BL=np.concatenate(BL);AN=np.concatenate(AN); print('kopf',nk,len(KT['T']),round(time.time()-t0_,1))
+VP.extend(KT['P']);VG.extend(np.zeros((nk,3)));VUV.extend(KT['UV']);VW.extend(KT['W']);PT.extend([2]*nk);VN.extend(KT['N']);V2.extend(KT['N']);RY.extend(KT['RY']);T.extend((KT['T']+n0).tolist());DE.extend(KT['DE']);DM.extend(KT['DM']);DF.extend(KT['DF']);GRP.extend(KT['GR']);BL.append(KT['BL']);AN.append(KT['AN']); BL=np.concatenate(BL);AN=np.concatenate(AN);MU_,LA_=[np.concatenate([np.zeros((n0,3)),KT[q_]]) for q_ in('MU','LA')]; print('kopf',nk,len(KT['T']),round(time.time()-t0_,1))
 VP=np.array(VP);VG=np.array(VG);VUV=np.array(VUV);VW=np.array(VW);PT=np.array(PT,np.uint8);T=np.array(T,np.int64);VN=np.array(VN);V2=np.array(V2);DE=np.array(DE);DM=np.array(DM);DF=np.array(DF);GRP=np.clip(np.array(GRP),0,1)
 print('verts',len(VP),'tris',len(T)); assert len(VP)<65536
 o=np.argsort(-VW,1)[:,:4]; w=np.take_along_axis(VW,o,1); w/=w.sum(1,keepdims=True); wi=np.round(w*255).astype(int); wi[:,0]+=255-wi.sum(1)
 q=lambda a,s:np.round(np.clip(a/s,-1,1)*32767).astype('<i2')
 def okt(n): n=n/np.abs(n).sum(1,keepdims=True); u=n[:,:2]; f_=(1-np.abs(u[:,::-1]))*np.where(u>=0,1,-1); return q(np.where(n[:,[2]]>=0,u,f_),1.)
-bufs=[np.concatenate([q(VP,1.),q(np.array(RY),1.)[:,None]],1),q(VG,.25),okt(VN),okt(V2),q(DE,.02),q(DM,.08),q(DF,.08),q(BL,.03),q(AN,.03),np.round(VUV*65535).astype('<u2'),T.astype('<u2')]
+bufs=[np.concatenate([q(VP,1.),q(np.array(RY),1.)[:,None]],1),q(VG,.25),okt(VN),okt(V2),q(DE,.02),q(DM,.08),q(DF,.08),q(BL,.03),q(AN,.03),q(MU_,.03),q(LA_,.03),np.round(VUV*65535).astype('<u2'),T.astype('<u2')]
 bufs=b''.join(x.T.tobytes() if x.ndim>1 else x.tobytes() for x in bufs)+b''.join(x.T.astype(np.uint8).tobytes() for x in(o,wi,np.round(GRP*255)))+PT.tobytes()
 j={n:{} for n in 'LR'}
 for S in 'LR':

@@ -27,8 +27,8 @@ def nah(KG,X,k=4):
     from scipy.spatial import cKDTree
     t=KG.setdefault('baum',cKDTree(KG['P'][:11248])); d,j=t.query(X,k=k); w=1/(d+1e-5)**2; w/=w.sum(1,keepdims=True); return lambda A:(A[j]*w[...,None]).sum(1)
 def strahlen(KG,rg):
-    """Einzelne Haare als Linien mit 4 Punkten: Brauen und Wimpern. Liefert Punkte, Lidschlag, Miene, Hautnormale, Dicke, Art."""
-    W,F,U,T,bl,an=[KG[q] for q in('W','F','U','T','bl','an')]; out=[]
+    """Einzelne Haare als Linien mit 4 Punkten: Brauen und Wimpern. Liefert Punkte, Lidschlag, Miene, Hautnormale, Dicke, Art, Brauenheben."""
+    W,F,U,T,bl,an,mu=[KG[q] for q in('W','F','U','T','bl','an','mu')]; out=[]
     # Wimpern entlang der gescannten Wimpernflaechen
     mitte={}
     for q in range(12):
@@ -36,7 +36,7 @@ def strahlen(KG,rg):
         c=KG['augen'][0 if W[G,0].mean()>0 else 1][0]
         for _ in range(n):
             a=rg.uniform(.2,17.8); L=(rg.uniform(.62,.98) if oben else rg.uniform(.55,1.))*(.72+.28*np.sin(a/18*np.pi)); dr=rg.normal(0,.55); lin=lambda A:np.stack([(lambda v,h:(lambda i,g,j,b:(A[G[i,j]]*(1-b)+A[G[i,j+1]]*b)*(1-g)+(A[G[i+1,j]]*(1-b)+A[G[i+1,j+1]]*b)*g)(min(int(v),4),v-min(int(v),4),min(int(h),17),h-min(int(h),17)))(z*5*L,np.clip(a+dr*z*L,0,17.99)) for z in(0,.3,.65,1.)])
-            p=lin(W); no=p[1]-c; out.append((p,lin(bl),lin(an),no/np.linalg.norm(no),(.000058 if oben else .000038)*rg.uniform(.75,1.2),1))
+            p=lin(W); no=p[1]-c; out.append((p,lin(bl),lin(an),no/np.linalg.norm(no),(.000058 if oben else .000038)*rg.uniform(.75,1.2),1,lin(mu)))
     # Brauen dort, wo im Scan Brauenhaar liegt
     K=KG['K']; D=KG['dunkelA']*K['m']; D=np.where(D>.10,D,0)**.7; c=np.cumsum(D.ravel()); n=1500; i=np.searchsorted(c,rg.random(n)*c[-1]); y,x=np.unravel_index(i,D.shape); P=K['P'][y,x]; N=K['N'][y,x]; s=np.sign(P[:,0]); t=np.clip((np.abs(P[:,0])-.012)/.042,0,1)
     d=np.stack([s*(.35+.75*t),1.0-1.35*t**.8,-.15*t],1)+rg.normal(0,.16,(n,3)); d-=N*(d*N).sum(1,keepdims=True); d/=np.linalg.norm(d,axis=1,keepdims=True); L=rg.uniform(.0045,.0088,n)*(1-.25*t); h=rg.uniform(.10,.55,n)*1e-3; pts=[P-N*.0001]
@@ -44,8 +44,8 @@ def strahlen(KG,rg):
     from scipy.spatial import cKDTree
     kt=KG['fein']; pts=np.stack(pts,1)
     for z in range(1,4): _,j=kt[0].query(pts[:,z]); e=((pts[:,z]-kt[1][j])*kt[2][j]).sum(1); pts[:,z]+=kt[2][j]*(np.array([0,1.,1.35,1.1])[z]*h-e)[:,None]
-    g=nah(KG,P); b,a_=g(bl[:11248]),g(an[:11248])
-    for q in range(n): out.append((pts[q],np.repeat(b[[q]],4,0),np.repeat(a_[[q]],4,0),N[q],rg.uniform(.000026,.000042),0))
+    g=nah(KG,P); b,a_,m_=g(bl[:11248]),g(an[:11248]),g(mu[:11248])
+    for q in range(n): out.append((pts[q],np.repeat(b[[q]],4,0),np.repeat(a_[[q]],4,0),N[q],rg.uniform(.000026,.000042),0,np.repeat(m_[[q]],4,0)))
     return out
 def bauen(D,V,WBA,normals,floor,out,KG):
     from scipy.ndimage import gaussian_filter as gf
@@ -69,13 +69,19 @@ def bauen(D,V,WBA,normals,floor,out,KG):
             if (a,b) not in mp: mp[(a,b)]=len(VP); VP.append(P[a]);VN.append(N[a]);VU.append((np.clip(T_[b],0,1)*765+1.5)/768);VW.append(W[a]);PT.append(2)
             if mp[(a,b)] not in ix: ix.append(mp[(a,b)])
         for i in range(1,len(ix)-1): TR.append([ix[0],ix[i],ix[i+1]])
+    # Mund: Zaehne, Zahnfleisch und Zunge aus dem Scan. Nur was bei leicht offenem Mund zu sehen ist.
+    kM=[]; k2=[]
+    for art,(a,b),(c,d) in((3,(14034,17006),(14062,17039)),(4,(17006,21496),(17039,21451))):
+        f=F[a:b]; n=FO.normalen(W_,f); m=W_[f].mean(1); nm=n[f].mean(1); ob=(np.abs(nm[:,1])>.35)&(art==3); f=f[((nm[:,2]>-.12)|ob)&(m[:,2]>(.1255 if art==4 else .118))&(np.abs(m[:,0])<.029)]
+        ks=np.unique(f); o=len(VP); mp=np.zeros(len(W_),int); mp[ks]=np.arange(len(ks))+o; P=W_[ks]; tief=.18+.82*ss(.1290,.1535,P[:,2]); seit=1-.55*ss(.010,.026,np.abs(P[:,0]))
+        VP.extend(P);VN.extend(n[ks]);VU.extend(np.stack([tief*seit,ss(.0,.0035,np.abs(P[:,1]-.7575)-.0045)],1));VW.extend([kn]*len(ks));PT.extend([art]*len(ks)); TR.extend(mp[FO.tri(f)].tolist()); kM.append(ks); k2.append(o); print('Mund',art,len(ks),len(f)*2)
     fest=len(TR)
     # Traenenfilm am Lidrand und im Augenwinkel
     tf=F[24692:24692+326]; tf=tf[(tf>=24591).all(1)&(tf<24999).all(1)]; ks=np.unique(tf); o=len(VP); n=FO.normalen(W_,tf); mp=np.zeros(len(W_),int); mp[ks]=np.arange(len(ks))+o; VP.extend(W_[ks]);VN.extend(n[ks]);VU.extend(np.zeros((len(ks),2)));VW.extend([kn]*len(ks));PT.extend([0]*len(ks)); TR.extend(mp[FO.tri(tf)].tolist())
-    BL=np.zeros((len(VP),3)); BL[o:]=KG['bl'][ks]
+    BL=np.zeros((len(VP),3)); BL[o:]=KG['bl'][ks]; MU=np.zeros((len(VP),3)); [MU.__setitem__(slice(o_,o_+len(k_)),KG['mu'][k_]) for o_,k_ in zip(k2,kM)]
     VP=np.array(VP);VN=np.array(VN);VU=np.clip(np.array(VU),0,1);VW=np.array(VW);PT=np.array(PT);TR=np.array(TR); AT.save(out+'/zubehoer.webp',quality=86,method=6); ST=strahlen(KG,np.random.default_rng(4))
     o=np.argsort(-VW,1)[:,:4]; w=np.take_along_axis(VW,o,1); w/=w.sum(1,keepdims=True); wi=np.round(w*255).astype(int); wi[:,0]+=255-wi.sum(1); i2=lambda x,s=1.:np.round(np.clip(x/s,-1,1)*32767).astype('<i2').tobytes(); u1=lambda x:np.round(np.clip(x,0,1)*255).astype(np.uint8).tobytes()
-    sp=np.array([q[0] for q in ST]).reshape(-1,3); sb=np.array([q[1] for q in ST]).reshape(-1,3); sa=np.array([q[2] for q in ST]).reshape(-1,3); sn=np.array([q[3] for q in ST]); sw=np.array([q[4] for q in ST]); sk=np.array([q[5] for q in ST])
-    b=i2(VP)+i2(VN)+i2(BL,.03)+np.round(VU*65535).astype('<u2').tobytes()+TR.astype('<u2').tobytes()+i2(sp)+i2(sb,.03)+i2(sa,.03)+i2(sn)+PT.astype(np.uint8).tobytes()+o.astype(np.uint8).tobytes()+wi.astype(np.uint8).tobytes()+u1(sw/.0001)+sk.astype(np.uint8).tobytes()
+    sp=np.array([q[0] for q in ST]).reshape(-1,3); sb=np.array([q[1] for q in ST]).reshape(-1,3); sa=np.array([q[2] for q in ST]).reshape(-1,3); sm=np.array([q[6] for q in ST])[:,0]; sn=np.array([q[3] for q in ST]); sw=np.array([q[4] for q in ST]); sk=np.array([q[5] for q in ST])
+    b=i2(VP)+i2(VN)+i2(BL,.03)+i2(MU,.03)+np.round(VU*65535).astype('<u2').tobytes()+TR.astype('<u2').tobytes()+i2(sp)+i2(sb,.03)+i2(sa,.03)+i2(sm,.03)+i2(sn)+PT.astype(np.uint8).tobytes()+o.astype(np.uint8).tobytes()+wi.astype(np.uint8).tobytes()+u1(sw/.0001)+sk.astype(np.uint8).tobytes()
     open(out+'/zubehoer.bin','wb').write(gzip.compress(b,9,mtime=0)); print('zubehoer',len(VP),len(TR),'Haare',len(ST),'Augen',[(c.round(5).tolist(),round(R,5)) for c,R in KG['augen']])
     return dict(v=len(VP),t=len(TR),fest=fest,haare=len(ST),auge=[[*c.round(6).tolist(),round(R,6)] for c,R in KG['augen']])

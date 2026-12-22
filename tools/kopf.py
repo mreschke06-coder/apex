@@ -13,7 +13,10 @@ MIENE=dict(browDown=.62,eyeSquint=.42,cheekSquint=.45,noseSneer=.30,mouthPress=.
 def laden(D):
     z=np.load(D+'ict.npz'); k=np.load(D+'kopflage.npz'); R=k['R']; s=float(k['s']); nam=[str(x) for x in z['namen']]; dr=lambda E:s*E.astype(float)@R.T
     bl=dr(z['E'][nam.index('eyeBlink_L')]+z['E'][nam.index('eyeBlink_R')]); an=sum(w*dr(z['E'][nam.index(n+q)]) for n,w in MIENE.items() for q in('_L','_R'))
-    return dict(W=k['W'].astype(float),F=z['F'],U=z['U'],T=z['T'].astype(float),bl=bl,an=an)
+    # Bewegung im Alltag: unten der Kiefer, oben die Brauen (ein Wert je Punkt reicht, die Zonen beruehren sich nicht), dazu ein leichtes Laecheln
+    e=lambda n:dr(z['E'][nam.index(n)]); W=k['W'].astype(float); y=W[:,1:2]; mu=.5*e('jawOpen')*(1-ss(.797,.812,y))+(.75*(e('browInnerUp_L')+e('browInnerUp_R'))-.30*(e('browDown_L')+e('browDown_R')))*ss(.818,.834,y)
+    la=e('mouthSmile_L')+.82*e('mouthSmile_R')+.32*(e('cheekSquint_L')+e('cheekSquint_R'))
+    return dict(W=W,F=z['F'],U=z['U'],T=z['T'].astype(float),bl=bl,an=an,mu=mu,la=la)
 def gewichte(baum,X,A,k=4):
     d,j=baum.query(X,k=k,workers=4); w=1/(d+1e-4)**2; w/=w.sum(1,keepdims=True); return (A[j]*w.reshape(w.shape+(1,)*(A.ndim-1))).sum(1)
 def nachbar(F,n):
@@ -33,6 +36,9 @@ def geometrie(D,Pf,nV,dfi,F3,W1,P1,dM1,dF1,GR1):
     # Kopf und Hals weich gewichten
     for _ in range(6): k['WG']=.5*k['WG']+.5*(A@k['WG'])
     k['WG']/=k['WG'].sum(1,keepdims=True)
+    # Am Hals laeuft die Bewegung aus, damit die Naht zum Koerper zu bleibt; im Mund wird es nach hinten dunkel
+    for q in('mu','la'): k[q][:NV]*=(1-w)[:,None]
+    k['mund']=np.zeros(NV); k['mund'][NH:]=np.clip(.30+(.150-W[NH:,2])/.012,.30,1)
     # Atlas: Gesicht links, Hinterkopf rechts oben
     T=k['T']; U=T.copy(); f=T[:,0]<1; U[f]=np.stack([T[f,0]*1536/AW,T[f,1]],1); b=(T[:,0]>=1)&(T[:,0]<2); U[b]=np.stack([(1536+(T[b,0]-1)*768)/AW,1-(1-T[b,1])*768/AH],1); k['UA']=U; k['UF']=k['U'][:13226]
     return k
@@ -40,7 +46,7 @@ def teil(k):
     """Netz fuer die App: Punkte an Texturnaehten geteilt, alles unter der Halsnaht faellt weg."""
     F,U=k['Fk'],k['UF']; da=(k['h'][F]>HC-.012).any(1); F,U=F[da],U[da]; n=FO.normalen(k['P'],k['Fk']); w=k['w'][:,None]; n=n*(1-w)+k['n0']*w; n/=np.linalg.norm(n,axis=1,keepdims=True); k['N']=n
     uq,inv=np.unique(F.ravel()*100000+U.ravel(),return_inverse=True); a,b=uq//100000,uq%100000; Q=inv.reshape(-1,4)
-    k['teil_a']=a; return dict(a=a,P=k['P'][a],N=n[a],UV=k['UA'][b],W=k['WG'][a],T=Q[:,[0,1,2,0,2,3]].reshape(-1,3),DE=k['tief'][a],DM=k['dM'][a],DF=k['dF'][a],GR=k['GR'][a],BL=k['bl'][a],AN=k['an'][a])
+    k['teil_a']=a; return dict(a=a,P=k['P'][a],N=n[a],UV=k['UA'][b],W=k['WG'][a],T=Q[:,[0,1,2,0,2,3]].reshape(-1,3),DE=k['tief'][a],DM=k['dM'][a],DF=k['dF'][a],GR=k['GR'][a],BL=k['bl'][a],AN=k['an'][a],MU=k['mu'][a],LA=k['la'][a],RY=k['mund'][a])
 # ---- Haut
 g3=lambda C,s:np.stack([gaussian_filter(C[...,i],s) for i in range(C.shape[2])],-1)
 def zufall(P,H,W,saat):

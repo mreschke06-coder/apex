@@ -3,12 +3,17 @@ import * as T from 'three';
 import {ladeFigur} from './figur.js';
 import {UEB,M} from './uebungen3d.js';
 import * as K from './uebungen3d.js';
+import {Gesicht,RUHE} from './gesicht.js';
 export {UEB};
 export const STANDARD=typeof STARTFORM!='undefined'?STARTFORM:{brust:45,schultern:45,ruecken:45,arme:45,unterarme:45,bauch:50,beine:45,kfa:12};
 export const EIGEN=typeof STARTFORM!='undefined'; // Startform stammt aus eigenen Fotos
 const ease=t=>t*t*(3-2*t), glatt=t=>t<0?0:t>1?1:t*t*t*(t*(6*t-15)+10), rad=Math.PI/180;
 // Filmkurve: Mitte aus zwei bewaehrten Kurven, damit Haut weder orange noch blass wird
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }','vec3 CustomToneMapping(vec3 color){return mix(ACESFilmicToneMapping(color),AgXToneMapping(color*1.30),.22);}');
+// Wo die Figur ihrer Hand oder dem Gewicht nachschaut
+// Griff, Seil oder Matte dicht am Kopf: hier dreht er ihn kaum
+const ENG=new Set(['facepull','schulterdruecken','latzug','trizeps','deadbug','beinheben','sideplank']);
+const SIEHT={curls:'L',hammercurls:'L',seitheben:'L',russiantwist:'L'};
 const STUFEN=[3,2.6,2.25,2,1.75,1.5,1.3];
 export const PHASEN={brustpresse:['Drücken','Halten','Zurück'],std:['Ziehen','Halten','Zurück']};
 // Studio: Panorama als Hintergrund, Lichtkarte fuer Spiegelungen, gerechneter Boden (tools/studio.py, tools/licht.py)
@@ -63,7 +68,7 @@ export class Buehne{
     let t,ph;if(q<a){t=glatt(q/a);ph=0}else if(q<a+h){t=1;ph=1}else if(q<a+h+z){t=1-glatt((q-a-h)/z);ph=2}else{t=0;ph=-1}
     if(u.pendel){const w=(q/G);t=.5+.5*Math.sin(w*Math.PI*2);return{t,ph:-1,puls:Math.abs(t-.5)*1.6,n}}
     return{t,ph,puls:t,n}}
-  bild(jetzt,dt=1/60){if(!this.f||!this.u)return;const u=this.u,A=this.fest!=null?{t:this.fest,ph:-1,puls:this.fest,n:0}:this.ablauf(dt);const P=this.leben(u.pose(A.t,A.n),A,dt);this.f.pose(P);this.augen(dt);this.f.mesh.updateMatrixWorld();const g=this.f.gelenk;
+  bild(jetzt,dt=1/60){if(!this.f||!this.u)return;const u=this.u,A=this.fest!=null?{t:this.fest,ph:-1,puls:this.fest,n:0}:this.ablauf(dt);const P=this.leben(u.pose(A.t,A.n),A,dt);this.f.pose(P);this.gesichtSetzen(dt,A);this.f.mesh.updateMatrixWorld();const g=this.f.gelenk;
     this.setzGeraet(A.t,{H:{L:g.L.H,R:g.R.H}});this.f.uni.puls.value+=((A.puls||0)-this.f.uni.puls.value)*(this.fest!=null?1:1-Math.exp(-dt*11));this.phase=A.ph;{const z=this.id=='stand'||u.lauf?0:u.halten?.4:u.pendel||u.wechsel?.3:.72*(A.puls||0),k=this.f.uni.kraft;k.value+=(z-k.value)*(this.fest!=null?1:1-Math.exp(-dt*5))}
     // Kamerafahrt von links nach rechts
     const k=u.kam,fr=this.dauer?glatt(Math.min(1,(jetzt-this.start)/this.dauer)):1;{const n=dt*60;if(!this.haelt){this.dreh+=this.dv*n;this.neig+=this.dn*n}this.dv*=.93**n;this.dn*=.93**n;const e=1-Math.exp(-dt*(this.ruhig?60:14)),h=1-Math.exp(-dt*(this.ruhig?60:7));this.vneig+=(this.neig-this.vneig)*(this.heim?h:this.ruhig?1:1-Math.exp(-dt*30));if(this.heim){this.dreh*=1-h;if(Math.abs(this.dreh)<.05&&Math.abs(this.vneig)<.05){this.dreh=0;this.heim=false}}this.vzoom+=(this.nzoom-this.vzoom)*e;this.still=(this.still??1)+((this.gemeldet?0:1)-(this.still??1))*(1-Math.exp(-dt*3));for(const i of[0,1,2])this.vpan[i]+=(this.pan[i]-this.vpan[i])*e}const schweb=this.ruhig?0:Math.sin((jetzt-this.start)/5200)*4*fr*this.still;
@@ -88,14 +93,12 @@ export class Buehne{
   leben(P,A,dt){if(this.fest!=null||this.ruhig)return P;const u=this.u,z=this.lz=(this.lz||0)+dt,sn=Math.sin,lauf=!!u.lauf,frei=u.pendel||u.halten||lauf||u.wechsel;
     const soll=frei?sn(z*(lauf?5.2:2.1)):1-1.7*A.t+.25*sn(z*1.7),k=1-Math.exp(-dt*(lauf?9:4.5));this.atem=(this.atem||0)+(soll-(this.atem||0))*k;P.atem=this.atem;
     const a=this.atem,sp=P.spine||[0,0,0],nk=P.neck||[0,0,0],h=P.hips;P.spine=[sp[0]-a*.8+.35*sn(z*.83),sp[1]+.45*sn(z*.61+1),sp[2]+.3*sn(z*.47+2)];
-    P.neck=[nk[0]+a*.7+.5*sn(z*.53+.6),nk[1]+1.1*sn(z*.37)+.5*sn(z*.91+2),nk[2]+.5*sn(z*.44+1.3)];
+    const ni=this.mienen?.nick||[0,0];P.neck=[nk[0]+a*.7+.4*sn(z*.53+.6)+ni[0],nk[1]+.6*sn(z*.37)+.3*sn(z*.91+2)+ni[1],nk[2]+.5*sn(z*.44+1.3)-ni[1]*.10];
     if(h.p[1]>.8&&!lauf)P.hips={...h,p:[h.p[0]+.0022*sn(z*.71),h.p[1],h.p[2]+.0026*sn(z*.57+.8)]};
     const c=P.clav,li=v=>[(v?.[0]||0)+a*.9,(v?.[1]||0)];P.clav=c&&!Array.isArray(c)?{L:li(c.L),R:li(c.R)}:li(c);return P}
-  // Augen: kleine Blickspruenge, Lidschlag alle paar Sekunden
-  augen(dt){this.f.kapselnSetzen();const a=this.au||(this.au={x:0,y:0,zx:0,zy:0,n:1,b:2,bt:9});if(this.fest!=null||this.ruhig){this.f.blick(0,0,this.zu??.15);return}
-    a.n-=dt;a.b-=dt;a.bt+=dt;if(a.n<0){a.n=.7+Math.random()*2.4;const w=Math.random()<.3?0:1;a.zx=w*(Math.random()-.5)*.20;a.zy=-.02+w*(Math.random()-.5)*.09;if(Math.random()<.25&&a.b<2)a.b=0}
-    const k=1-Math.exp(-dt*38);a.x+=(a.zx-a.x)*k;a.y+=(a.zy-a.y)*k;if(a.b<0){a.b=2.2+Math.random()*3.6;a.bt=0}
-    const t=a.bt,zu=t<.075?ease(t/.075):t<.105?1:t<.26?1-ease((t-.105)/.155):0;this.f.blick(a.x,a.y,Math.max(zu,.15+Math.max(0,-a.y)*.9))}
+  // Blick, Lider und Mund, siehe gesicht.js. Der Kopf folgt ein Bild spaeter ueber leben().
+  gesichtSetzen(dt,A){this.f.kapselnSetzen();if(this.fest!=null||this.ruhig){this.f.gesicht({...RUHE,...this.mimik});return}
+    const u=this.u,g=this.f.gelenk,stand=this.id=='stand',ein=SIEHT[this.id];this.f.gesicht(this.mienen=(this.ges||(this.ges=new Gesicht())).schritt(dt,{kopfM:this.f.D[5],kamera:this.cam.position,hand:ein&&g[ein]?.H,stand,lauf:!!u.lauf,eng:ENG.has(this.id),last:stand||u.lauf?0:A.puls||0,atem:this.atem||0}))}
   stufe(i){this.st=i;this.schaerfe=STUFEN[i];this.r.setPixelRatio(Math.min(this.schaerfeFest||devicePixelRatio||1,this.schaerfe));this.r.setSize(this.w,this.h,false)}
   // Misst laufend die echten Bildabstaende und tauscht notfalls Schaerfe gegen fluessige Bewegung
   messen(roh){const m=this.mess||(this.mess={n:0,s:0,lang:0});if(roh>250)return;m.n++;m.s+=roh;if(roh>21)m.lang++;if(m.n<50)return;const schnitt=m.s/m.n,anteil=m.lang/m.n;this.mess=null;this.fps=1000/schnitt;
