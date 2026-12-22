@@ -1,0 +1,155 @@
+import {Buehne,NAMEN,UEB,STANDARD} from './buehne.js';
+import {PLAN,TAGE,TAGNAME,KURZ} from './plan.js';
+import * as W from './weg.js';
+import * as D from './speicher.js';
+import {koerperSeite} from './koerper.js';
+const $=(s,e=document)=>e.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mm=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const I={play:'<svg viewBox="0 0 24 24"><path d="M7 4.6v14.8c0 .9 1 1.4 1.7.9l11-7.4c.6-.4.6-1.4 0-1.8l-11-7.4C8 3.200 7 3.700 7 4.600z"/></svg>',zu:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg>',ok:'<svg viewBox="0 0 24 24"><path d="M5 12.500l4.600 4.600L19 7.500" class="l"/></svg>',minus:'<svg viewBox="0 0 24 24"><path d="M6 12h12" class="l"/></svg>',plus:'<svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" class="l"/></svg>',hoch:'<svg viewBox="0 0 24 24"><path d="M12 19V6M6 11.500L12 5.500l6 6" class="l"/></svg>'};
+const heuteTag=()=>new Date().getDay();
+let wahl=null; // anderer Tag der Woche
+const jetztTag=()=>wahl??heuteTag();
+const plan=t=>TAGE[t]||null;
+const dauer=(t,u=plan(t).ueb)=>Math.round(u.reduce((s,id)=>{const p=PLAN[id];if(p.art=='lauf')return s+p.minuten*60;const T=p.tempo||[2,1,3],w=p.art=='zeit'?p.bis:p.bis*(T[0]+T[1]+T[2]+.5)*(p.zusatz=='je Seite'?2:1);return s+p.saetze*(w+p.pause)+50},0)/300)*5;
+
+/* ---------- Buehne ---------- */
+const canvas=$('#buehne'),lay=$('#linien'),halter=$('#halter');let B,bereit;
+B=new Buehne(canvas,'modell/');B.lay=lay;B.ruhig=ruhig;B.form={...STANDARD,...D.figur()};
+bereit=B.lade();
+let figurAn=false;
+function groesse(){const r=halter.getBoundingClientRect();if(!r.width)return;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';const T=!!lauf||figurAn;B.kugel=T;B.griff();B.mitteX=0;B.zoom=T?1.12:1.05;B.rand={oben:T?96:110,unten:r.height*(T?.80:.60)};B.groesse(r.width,r.height,figurAn?.01:T?.045:.10)}
+addEventListener('resize',groesse);
+B.ansicht=an=>{$('#ansicht').hidden=!an;if(an)gesteWeg()};$('#ansicht').onclick=()=>B.ansichtZurueck();
+// Kurzer Hinweis, bis die Figur einmal gedreht oder gezoomt wurde
+function geste(){let n=3;try{n=+localStorage.getItem('stetig-kugel')||0}catch{}if(n>2)return;const g=$('#geste');g.hidden=false;setTimeout(()=>g.hidden=true,5600);try{localStorage.setItem('stetig-kugel',n+1)}catch{}}
+function gesteWeg(){$('#geste').hidden=true;try{localStorage.setItem('stetig-kugel',9)}catch{}}
+setInterval(()=>{if(!B.fps||document.hidden)return;const e=$('#takt');e.hidden=false;e.textContent=`3D läuft gerade mit ${Math.round(B.fps)} Bildern pro Sekunde`+(B.fps>24&&B.fps<36?'. Ist der Stromsparmodus an? Er begrenzt auf 30.':'.')},2000);
+function zeige(id){bereit.then(()=>{const p=PLAN[id];groesse();B.zoom*={curls:1.14,hammercurls:1.14,laufen:1.2,intervalle:1.2}[id]||1;B.linienAn=!!lauf;B.zeige(id,{tempo:p.tempo||[2,1,3],platte:p.art=='platte'?Math.round(D.letzter(id)[0][0]):undefined,dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)B.halt();else{B.los();wach()}});
+
+/* ---------- Start ---------- */
+let lauf=null,reihe=null; // lauf = laufendes Training
+function start(){
+  const t=jetztTag(),p=plan(t),off=D.daten().laufend,n=new Date();$('#start').hidden=false;$('#training').hidden=true;$('#figur').hidden=true;figurAn=false;$('#fertig').hidden=true;$('#start .held').prepend(halter);lauf=null;document.body.className=document.body.className.replace(/\btrain\b/,'');wachAus();
+  const erledigt=p&&D.daten().sitzungen.some(s=>s.tag==tagDerWoche(t)&&s.wt==t);
+  $('#wann').textContent=t==heuteTag()?`Heute, ${TAGNAME[t]}`:TAGNAME[t];
+  if(p){$('#titel').textContent=p.typ;$('#info').textContent=`${p.info}\n${p.ueb.length} Übungen · ca. ${dauer(t)} Min`}
+  else{const m=plan((t+1)%7);$('#titel').textContent='Heute frei';$('#info').textContent=`Erholung gehört dazu. Morgen: ${m.typ}, ${m.info}.`}
+  const k=$('#los');k.hidden=!p;k.innerHTML=I.play+(off&&off.wt==t&&off.tag==tagDerWoche(t)?'Weiter trainieren':erledigt?'Noch einmal':'Training starten');k.onclick=()=>training(t,0);
+  const kz=$('#kurz');kz.hidden=!p||!!erledigt||!!(off&&off.wt==t&&off.tag==tagDerWoche(t));if(p)kz.textContent=`Wenig Zeit oder Lust? Kurze Version, ca. ${dauer(t,KURZ[t])} Min`;kz.onclick=()=>training(t,0,1);
+  const mo=W.moment(t,{fertig:erledigt||t!=heuteTag(),wochen:wochen()});$('#moment').textContent=mo;$('#moment').hidden=!mo;
+  const ids=(p||plan(1)).ueb;$('#ueb-titel').textContent=p?'Übungen':'Morgen';
+  $('#regal').innerHTML=ids.map((id,i)=>{const q=PLAN[id];return`<button class="karte" data-i="${i}"><span class="bild"><img src="bilder/${id}.webp" alt="" loading="lazy" width="640" height="400"></span><b>${esc(q.name)}</b><small>${esc(q.kurz||zeile(id))}</small></button>`}).join('');
+  $('#regal').onclick=e=>{const b=e.target.closest('.karte');if(b){if(D.daten().laufend)D.daten().laufend.kurz=0;training(p?t:1,+b.dataset.i)}};
+  woche();schritte();stand();KS.karte();
+  zeige(ids.find(i=>PLAN[i].art!='lauf')||ids[0]);scrollTo(0,0)}
+const zeile=id=>{const p=PLAN[id],s=D.letzter(id),g=D.gewicht(p,[...new Set(s.map(x=>x[0]))].join(' / '));return[D.kurz(p,s),g].filter(Boolean).join(' · ')};
+const tagDerWoche=t=>{const m=D.montag();m.setDate(m.getDate()+(t+6)%7);return D.tag(m)};
+function woche(){const h=heuteTag(),S=D.daten().sitzungen;let n=0;
+  $('#woche').innerHTML=[1,2,3,4,5,6].map(t=>{const d=tagDerWoche(t),ok=S.some(s=>s.tag==d&&s.wt==t);n+=ok;return`<button class="tag${ok?' ok':''}${t==h?' heute':''}${t==jetztTag()?' an':''}" data-t="${t}" aria-label="${TAGNAME[t]}, ${esc(TAGE[t].typ)}${ok?', erledigt':''}"><i></i><span>${TAGNAME[t].slice(0,2)}</span><em>${esc(TAGE[t].typ.replace(' + Cardio',''))}</em></button>`}).join('');
+  $('#woche').onclick=e=>{const b=e.target.closest('.tag');if(b){wahl=+b.dataset.t==h?null:+b.dataset.t;start()}};
+  const wf=wochen();$('#woche-info').textContent=n?`${n} von 6 geschafft${wf>1?` · ${wf} Wochen in Folge dabei`:''}`:wf>1?`${wf} Wochen in Folge dabei`:'Jedes Training legt eine Platte auf.'}
+// Eine Woche zaehlt ab 4 Einheiten: ein verpasster Tag kostet nichts.
+function wochen(){const z={};D.daten().sitzungen.forEach(s=>{const k=D.tag(D.montag(D.ausTag(s.tag)));(z[k]??=new Set()).add(s.tag)});let m=D.montag(),n=0;if((z[D.tag(m)]?.size||0)>=4)n++;for(;;){m.setDate(m.getDate()-7);if((z[D.tag(m)]?.size||0)>=4)n++;else return n}}
+function schritte(){const ids=[...new Set([...(plan(jetztTag())?.ueb||[]),...Object.values(TAGE).flatMap(t=>t.ueb)])],r=ids.map(id=>[id,D.schritt(id)]).filter(x=>x[1]);$('#s-schritte').hidden=!r.length;
+  $('#schritte').innerHTML=r.map(([id,s])=>`<div class="schritt"><img src="bilder/${id}.webp" alt="" loading="lazy" width="640" height="400"><div><b>${esc(PLAN[id].name)}</b><p>${esc(s.text)}</p><small>${esc(s.grund)}</small></div></div>`).join('')}
+function stand(){const ids=[...new Set(Object.values(TAGE).flatMap(t=>t.ueb))].filter(i=>PLAN[i].art!='lauf');
+  $('#stand').innerHTML=ids.map(id=>{const p=PLAN[id],v=D.verlauf(id),w=[wert(p,p.stand),...v.map(x=>wert(p,x.s))];return`<li><span>${esc(p.name)}</span>${w.length>1?linie(w):''}<b>${esc(zeile(id))}</b></li>`}).join('')}
+const wert=(p,s)=>s.reduce((a,x)=>a+(p.art=='platte'||p.art=='kg'?x[0]*(1+x[1]/30):p.extra?x[1]*(1+x[0]/20):x[1]),0)/s.length;
+function linie(w){const W=64,H=20,a=Math.min(...w),b=Math.max(...w),r=b-a||1,k=w.slice(-12);const q=k.map((v,i)=>[2+i*(W-4)/(k.length-1),b==a?H/2:H-3-(v-a)/r*(H-6)]);return`<svg class="spur" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${q.map(x=>x.map(y=>y.toFixed(1)).join(' ')).join('L')}"/><circle cx="${q.at(-1)[0]}" cy="${q.at(-1)[1]}" r="2.400"/></svg>`}
+
+/* ---------- Training ---------- */
+function training(t,i,kurz=0){const tg=tagDerWoche(t),d=D.daten();if(!d.laufend||d.laufend.wt!=t||d.laufend.tag!=tg)d.laufend={wt:t,tag:tg,beginn:Date.now(),ueb:{},i,kurz};lauf=d.laufend;lauf.i=i||naechste(lauf)||0;D.sichern();
+  document.body.classList.add('train');$('#start').hidden=true;$('#training').hidden=false;$('#training').prepend(halter);scrollTo(0,0);ton(true);wach();uebung(lauf.i);geste()}
+const liste=l=>l.kurz?KURZ[l.wt]:TAGE[l.wt].ueb,ids=()=>liste(lauf);
+const zustand=id=>{const p=PLAN[id];if(!lauf.ueb[id]){const r=D.runter(id,lauf.tag);if(r)lauf.ueb[id]={s:Array.from({length:p.saetze},()=>({g:r.g,w:r.w,ok:0})),a:0,hin:{text:r.text,grund:r.grund,alt:D.letzter(id).slice(0,p.saetze).concat(p.stand).slice(0,p.saetze)}}}return lauf.ueb[id]??={s:D.letzter(id).slice(0,p.saetze).concat(p.stand).slice(0,p.saetze).map(x=>({g:x[0],w:x[1],ok:0})),a:0,runden:p.runden}};
+const komplett=id=>{const z=lauf.ueb[id];return!!z&&(PLAN[id].art=='lauf'?!!z.ok:z.s.every(x=>x.ok))};
+const naechste=l=>{const u=liste(l),k=u.findIndex(id=>{const z=l.ueb[id];return!z||(PLAN[id].art=='lauf'?!z.ok:!z.s.every(x=>x.ok))});return k<0?0:k};
+function uebung(i){lauf.i=i;const id=ids()[i],p=PLAN[id];if(p.art!='lauf'||!lauf.uhr)timerAus();if(p.art!='lauf')zustand(id);else lauf.ueb[id]??={runden:p.runden};D.sichern();zeige(id);
+  $('#seg').innerHTML=ids().map((x,k)=>`<button data-i="${k}" class="${k==i?'an':''}${komplett(x)?' ok':''}" aria-label="${esc(PLAN[x].name)}"><i></i></button>`).join('');
+  $('#seg').onclick=e=>{const b=e.target.closest('button');if(b)uebung(+b.dataset.i)};
+  $('#u-name').textContent=p.name;$('#u-tipp').textContent=p.tipp||'';
+  $('#u-ziel').textContent=p.art=='lauf'?p.kurz:`${p.saetze} × ${p.von==p.bis?p.bis:p.von+'–'+p.bis}${p.art=='zeit'?' s':''}${p.zusatz?' '+p.zusatz:''} · ${p.pause<90?p.pause+' s':(p.pause%60?Math.floor(p.pause/60)+':'+String(p.pause%60).padStart(2,'0'):p.pause/60)+' Min'} Pause`;
+  const T=p.tempo;$('#tempo').hidden=!T;if(T)$('#tempo').innerHTML=[p.weg,'Halten','Zurück'].map((n,k)=>`<span style="flex:${Math.max(T[k],.9)}"${T[k]?'':' class="null"'}><i></i>${n} ${T[k]} s</span>`).join('');
+  male()}
+let phAlt=-2;B.nach=()=>{if(!lauf)return;const p=PLAN[ids()[lauf.i]];if(p.tempo&&B.phase!=phAlt){phAlt=B.phase;[...$('#tempo').children].forEach((e,k)=>e.classList.toggle('an',k==phAlt))}};
+const NAM={w:'Wert',g:'Gewicht',runden:'Runden',puls:'Puls'};
+const st=(was,wert,einheit,min)=>`<div class="stepper" data-was="${was}"><button data-d="-1" aria-label="${NAM[was]} weniger"${wert<=min?' disabled':''}>${I.minus}</button><div><b>${wert}</b><small>${einheit}</small></div><button data-d="1" aria-label="${NAM[was]} mehr">${I.plus}</button></div>`;
+function male(){const id=ids()[lauf.i],p=PLAN[id],F=$('#feld');if(p.art=='lauf')return maleLauf(id,p,F);const z=zustand(id),a=z.a,x=z.s[a],fertig=komplett(id),v0=D.schritt(id),vs=v0?.runter?null:v0,hin=!fertig&&z.hin,frisch=z.s.every(s=>!s.ok),offen=z.s.filter(s=>!s.ok).length;
+  const passt=vs&&z.s.every(s=>s.g==vs.g&&s.w==vs.w);
+  F.innerHTML=`${hin?`<button class="vorschlag runter" id="bleib"${hin.alt?'':' disabled'}>${I.hoch}<span><b>${esc(hin.text)}</b><small>${esc(hin.grund)}</small></span>${hin.alt?'<em>Rückgängig</em>':''}</button>`:vs&&frisch&&!passt?`<button class="vorschlag" id="nimm">${I.hoch}<span><b>${esc(vs.text)}</b><small>${esc(vs.grund)}</small></span><em>Übernehmen</em></button>`:''}
+  <div class="saetze">${z.s.map((s,k)=>{const m=s.ok&&W.mehr(id,k,s.g,s.w);return`<button data-k="${k}" class="satz${k==a&&!fertig?' an':''}${s.ok?' ok':''}" aria-label="Satz ${k+1}: ${s.w} ${p.art=='zeit'?'Sekunden':'Wiederholungen'}${s.ok?', erledigt':''}${m?', '+m.lang:''}"><small>Satz ${k+1}${s.ok?I.ok:''}</small><b>${s.w}${m?`<sup>${m.kurz}</sup>`:''}</b><em>${p.art=='zeit'?'Sekunden':esc(D.gewicht(p,s.g))||'Wdh.'}</em></button>`}).join('')}</div>
+  <div class="stell">${st('w',x.w,p.art=='zeit'?'Sek.':'Wdh.',0)}${p.art=='platte'?st('g',x.g,`≈ ${x.g*5} kg`,1):p.art=='kg'?st('g',x.g,'kg',1):p.extra?st('g',x.g,x.g?'kg extra':'ohne Gewicht',0):''}</div>
+  <div class="tun">${fertig?`<button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button>`:p.art=='zeit'?`<button class="haupt" id="satz">${I.play}Satz ${a+1} starten</button>`:`<button class="haupt" id="satz">${x.ok?'Änderung übernehmen':`Satz ${a+1} geschafft`}</button>`}
+  ${!fertig&&offen>1?`<button class="neben" id="alle">${offen==p.saetze?'Alle':'Restliche'} ${offen} Sätze so geschafft</button>`:''}</div>`;
+  F.onclick=e=>{const k=e.target.closest('.satz'),s=e.target.closest('.stepper button');
+    if(k){z.a=+k.dataset.k;male()}
+    else if(s){const w=s.parentNode.dataset.was,dd=+s.dataset.d*(p.art=='zeit'?5:1);const neu=Math.max(w=='g'&&!p.extra?1:0,x[w]+dd);
+      // Gewicht gilt auch fuer die folgenden offenen Saetze
+      if(w=='g')z.s.forEach((q,j)=>{if(j>=a&&!q.ok)q.g=neu});x[w]=neu;D.sichern();male();$(`.stepper[data-was=${w}] button[data-d="${s.dataset.d}"]`)?.focus({preventScroll:true})}
+    else if(e.target.closest('#nimm')){z.s.forEach(q=>{q.g=vs.g;q.w=vs.w});D.sichern();male()}
+    else if(e.target.closest('#bleib')){if(z.hin?.alt){z.s.forEach((q,j)=>{if(!q.ok&&z.hin.alt[j]){q.g=z.hin.alt[j][0];q.w=z.hin.alt[j][1]}});z.hin=null;D.sichern();male()}}
+    else if(e.target.closest('#alle')){z.s.forEach(q=>{if(!q.ok){q.ok=1;q.t=Date.now()}});z.a=p.saetze-1;D.sichern();timerAus();seg();male()}
+    else if(e.target.closest('#weiter'))ids().every(komplett)?abschluss():uebung(folge());
+    else if(e.target.closest('#satz')){ton(true);if(p.art=='zeit')timer(x.w,'Halten',()=>{geschafft(z,p)},{halten:1});else geschafft(z,p)}}}
+const folge=()=>{const n=ids().length;for(let k=1;k<=n;k++){const j=(lauf.i+k)%n;if(!komplett(ids()[j]))return j}return lauf.i};
+const seg=()=>[...$('#seg').children].forEach((b,k)=>b.classList.toggle('ok',komplett(ids()[k])));
+function geschafft(z,p){const x=z.s[z.a],war=x.ok;x.ok=1;x.t=Date.now();const n=z.s.findIndex(s=>!s.ok);if(n>=0)z.a=n;let mehr=0;
+  if(!war){z.hin=null;const l=n>=0&&z.s[n].g>=x.g?D.leichter(p,x.g,x.w):null;if(l){if(l.pause){mehr=l.pause;z.hin={text:l.text,grund:l.grund}}else{z.hin={text:l.text,grund:l.grund,alt:z.s.map(q=>[q.g,q.w])};z.s.forEach(q=>{if(!q.ok){q.g=l.g;q.w=l.w}})}}}
+  D.sichern();seg();male();if(!war&&(n>=0||!ids().every(komplett)))timer((n>=0?p.pause:Math.min(p.pause,90))+mehr,'Pause',null)}
+
+/* ---------- Timer: rechnet mit Uhrzeit, laeuft also auch im Hintergrund richtig weiter ---------- */
+let uhr=null,tick=0;
+function timer(sek,name,dann,o={}){uhr={ende:Date.now()+sek*1000,ges:sek,name,dann,...o};$('#timer').hidden=false;$('.blatt').classList.add('pause');$('#timer').classList.toggle('halten',!!o.halten);clearInterval(tick);tick=setInterval(zeit,200);zeit()}
+function timerAus(){uhr=null;clearInterval(tick);$('#timer').hidden=true;$('.blatt').classList.remove('pause')}
+function zeit(){if(!uhr)return;const r=Math.max(0,(uhr.ende-Date.now())/1000);$('#t-zeit').textContent=mm(Math.ceil(r));$('#t-name').textContent=uhr.name;$('#t-ring').style.strokeDashoffset=113.1*(1-r/uhr.ges);if(r<=0){const d=uhr.dann;timerAus();piep(2);d?.()}}
+$('#t-plus').onclick=()=>{if(uhr){uhr.ende+=30000;uhr.ges+=30;zeit()}};$('#t-weg').onclick=()=>{const u=uhr;timerAus();if(u?.halten)male()};
+
+/* ---------- Laufen ---------- */
+function maleLauf(id,p,F){const z=lauf.ueb[id]??={runden:p.runden},ph=p.phasen(z.runden),ges=ph.reduce((a,x)=>a+x[1],0);
+  const verg=()=>(z.vor||0)+(z.an?(Date.now()-z.an)/1000:0);
+  F.innerHTML=z.ok?`<p class="lauf-ok">${mm(z.sek||0)} Min eingetragen${z.puls?` · Puls ${z.puls}`:''}</p><div class="stell">${st('puls',z.puls||'–','Ø Puls von der Uhr',60)}</div><div class="tun"><button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button></div>`
+  :`<div class="laufzeit"><small id="l-ph"></small><b id="l-zeit"></b><div class="balken">${ph.map(x=>`<i style="flex:${x[1]}" class="${x[0]=='Schnell'?'s':''}"><u></u></i>`).join('')}</div><small id="l-rest"></small></div>
+  ${p.runden&&!z.an&&!z.vor?`<div class="stell">${st('runden',z.runden,'Runden',6)}</div>`:''}<div class="tun"><button class="haupt" id="lstart">${z.an?'Pause':I.play+(z.vor?'Weiter':'Start')}</button><button class="neben" id="lfertig">${z.vor||z.an?'Lauf beenden':'Schon gelaufen, eintragen'}</button></div>`;
+  let alt=-1;const schau=()=>{if(!lauf||ids()[lauf.i]!=id||z.ok||!$('#l-zeit'))return clearInterval(reihe);const v=verg();let s=v,k=0;while(k<ph.length-1&&s>=ph[k][1])s-=ph[k++][1];$('#l-ph').textContent=ph[k][0]+(ph[k][2]?` · Runde ${ph[k][2]} von ${z.runden}`:'');$('#l-zeit').textContent=mm(Math.ceil(Math.max(0,ph[k][1]-s)));$('#l-rest').textContent=ph.length>1?`${mm(v)} von ${mm(ges)}`:'Puls um 140, immer unter 150';
+    [...F.querySelectorAll('.balken u')].forEach((u,j)=>u.style.width=(j<k?100:j>k?0:Math.min(100,s/ph[k][1]*100))+'%');if(alt>=0&&k!=alt)piep(ph[k][0]=='Schnell'?3:1);alt=k;if(v>=ges&&z.an)ende(ges)};
+  const ende=s=>{z.sek=Math.round(s);z.ok=1;z.an=0;D.sichern();piep(2);seg();male()};
+  clearInterval(reihe);if(!z.ok){schau();reihe=setInterval(schau,250)}
+  F.onclick=e=>{const s=e.target.closest('.stepper button');if(s){const w=s.parentNode.dataset.was;z[w]=w=='runden'?Math.min(10,Math.max(6,z[w]+ +s.dataset.d)):z[w]?Math.min(210,Math.max(60,z[w]+ +s.dataset.d)):140;D.sichern();male()}
+    else if(e.target.closest('#lstart')){ton(true);if(z.an){z.vor=verg();z.an=0}else z.an=Date.now();D.sichern();male()}
+    else if(e.target.closest('#lfertig'))ende(verg()>30?verg():ges);else if(e.target.closest('#weiter'))ids().every(komplett)?abschluss():uebung(folge())}}
+
+/* ---------- Abschluss ---------- */
+function abschluss(){const l=lauf,d=D.daten(),U={},neu=[];timerAus();
+  for(const id of ids()){const p=PLAN[id],z=l.ueb[id];if(!z)continue;if(p.art=='lauf'){if(z.ok)U[id]=[[z.puls||0,z.sek]];continue}const s=z.s.filter(x=>x.ok).map(x=>[x.g,x.w]);if(!s.length)continue;const alt=D.letzter(id),A=wert(p,alt),N=wert(p,s);
+    if(s[0][0]>alt[0][0])neu.push([id,`${D.gewicht(p,alt[0][0])||'ohne Gewicht'} → ${D.gewicht(p,s[0][0])}`]);else if(N>A+.01)neu.push([id,`${D.kurz(p,alt)} → ${D.kurz(p,s)}`]);U[id]=s}
+  const neuS={tag:l.tag,wt:l.wt,beginn:l.beginn,ende:Date.now(),ueb:U,...(l.kurz?{kurz:1}:{})};if(Object.keys(U).length)d.sitzungen.push(neuS);d.laufend=null;D.sichern();
+  const n=new Set(d.sitzungen.filter(s=>s.tag>=tagDerWoche(1)).map(s=>s.wt)).size,m=plan((heuteTag()+1)%7);lauf=null;wachAus();B.halt();clearInterval(reihe);
+  $('#training').hidden=true;$('#fertig').hidden=false;document.body.classList.remove('train');scrollTo(0,0);
+  $('#stapel').innerHTML=Array.from({length:6},(_,i)=>`<i class="${6-i<n?'da':6-i==n?'da neu':''}"></i>`).join('');
+  $('#f-titel').textContent=`${TAGE[l.wt].typ} ist drin.`;$('#f-text').textContent=`Einheit ${n} von 6 diese Woche.`;$('#f-weg').textContent=Object.keys(U).length?W.bilanz(neuS):'';
+  $('#f-neu').innerHTML=neu.map(([id,t])=>`<li><span>${esc(PLAN[id].name)}</span><b>${esc(t)}</b></li>`).join('');$('#f-neu').previousElementSibling.hidden=!neu.length;
+  $('#f-morgen').textContent=m?`Morgen: ${m.typ}, ${m.info}.`:'Morgen ist frei.'}
+$('#f-ok').onclick=()=>{wahl=null;start()};
+$('#zu').onclick=()=>{timerAus();clearInterval(reihe);const l=lauf;if(l&&!Object.keys(l.ueb).some(id=>l.ueb[id].ok||l.ueb[id].an||l.ueb[id].vor||l.ueb[id].s?.some(x=>x.ok))){D.daten().laufend=null;D.sichern()}start()};
+$('#beenden').onclick=()=>abschluss();
+
+/* ---------- Deine Figur (src/koerper.js) ---------- */
+const KS=koerperSeite({B,D,ruhig,zumStart:()=>start(),zeigeFigur(){figurAn=true;$('#start').hidden=true;$('#figur').hidden=false;$('#figur').prepend(halter);scrollTo(0,0);geste();
+  bereit.then(()=>{groesse();B.zoom=1.06;B.linienAn=false;B.zeige('stand',{dauer:ruhig?0:2200});B.los()})}});
+
+/* ---------- Ton, Bildschirm wach halten, Sichern ---------- */
+let ac;function ton(auf){try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(auf)ac.resume()}catch{}}
+function piep(n){if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;o.frequency.value=880;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)}}
+let lock;async function wach(){if(!lauf)return;try{lock=await navigator.wakeLock?.request('screen')}catch{}}function wachAus(){try{lock?.release()}catch{}lock=null}
+$('#b-kopie').onclick=async e=>{const t=D.sicherung();$('#b-text').value=t;try{await navigator.clipboard.writeText(t);$('#b-info').textContent='Kopiert. Leg den Text zum Beispiel in deine Notizen.'}catch{$('#b-text').select();$('#b-info').textContent='Bitte den markierten Text kopieren.'}};
+$('#b-lesen').onclick=()=>{try{D.einlesen($('#b-text').value);B.koerper(D.figur()||{});$('#b-info').textContent='Sicherung geladen.';woche();schritte();stand()}catch{$('#b-info').textContent='Das ist keine gültige Sicherung. Es wurde nichts geändert.'}};
+if('serviceWorker'in navigator&&/github\.io$|^localhost$/.test(location.hostname)){
+  // Neue Fassung: beim Oeffnen und bei jeder Rueckkehr nachsehen, im Hintergrund laden, nur auf der Startseite wechseln
+  const alt=!!navigator.serviceWorker.controller;let neu=false;const wechsel=()=>{if(neu&&!lauf&&!$('#start').hidden&&!$('#start details[open]'))location.reload()};
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){wechsel();r.update().catch(()=>{})}})).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(alt)neu=true;wechsel()})}
+globalThis.__stetig={B,D,start};
+start();
+bereit.catch(()=>document.body.classList.add('ohne3d'));

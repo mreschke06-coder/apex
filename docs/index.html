@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Apex</title>
+<meta name="claude:search" content="Apex ist eine Trainings-App fürs iPhone im Stil von Apple TV: Trainingsplan für heute, 3D-Animation jeder Übung mit rot und orange markierten Muskeln, Sätze eintragen, Pausentimer und Wochenübersicht. Eine 3D-Figur zeigt den eigenen Körperstand und passt sich nach dem Auswerten neuer Fortschrittsfotos an, mit Zielvergleich und verschlüsselter Fotogalerie. Auch: Workout Tracker, Trainingstagebuch, Push-Pull-Plan.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Apex">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon/180.png"><link rel="icon" href="icon/180.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main id="start">
+  <section class="held">
+    <div id="halter"><canvas id="buehne" role="img" aria-label="3D-Animation der Übung mit markierten Muskeln"></canvas><div id="linien" aria-hidden="true"></div><p id="geste" aria-hidden="true" hidden>Ein Finger dreht rundum, zwei Finger zoomen</p><button id="ansicht" class="rund" aria-label="Ansicht zurücksetzen" hidden><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.300-5.200M5 4.500v4.200h4.200" class="l"/></svg></button></div>
+    <div class="marke-oben"><img src="icon/180.png" alt="" width="30" height="30">Apex</div>
+    <div class="held-text"><p id="wann"></p><h1 id="titel"></h1><p id="info"></p><p id="moment" hidden></p><button class="haupt" id="los"></button><button id="kurz" hidden></button></div>
+  </section>
+  <section><h2 id="ueb-titel">Übungen</h2><div class="regal" id="regal"></div></section>
+  <section><h2>Diese Woche</h2><p class="unter" id="woche-info"></p><div class="woche" id="woche"></div></section>
+  <section id="s-schritte"><h2>Dein nächster Schritt</h2><div class="regal" id="schritte"></div></section>
+  <section class="eng"><button class="zeile" id="zur-figur"><span><b>Deine Figur</b><small></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500" class="l"/></svg></button></section>
+  <section class="eng"><h2>Dein Stand</h2><ul class="liste" id="stand"></ul><p class="leise" id="takt" hidden></p></section>
+  <section class="eng"><details><summary>Daten sichern</summary><p>Deine Werte liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, damit nichts verloren geht.</p><textarea id="b-text" rows="4" aria-label="Sicherung als Text" placeholder="Sicherung hier einfügen, um sie zu laden"></textarea><div class="zwei"><button class="neben" id="b-kopie">Sicherung kopieren</button><button class="neben" id="b-lesen">Eingefügte laden</button></div><p id="b-info" role="status"></p></details></section>
+</main>
+<main id="training" hidden>
+  <header><button id="zu" class="rund" aria-label="Zur Startseite"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button><nav id="seg" aria-label="Übungen"></nav><button id="beenden" class="klein">Beenden</button></header>
+  <section class="blatt">
+    <div class="kopf"><h1 id="u-name"></h1><p id="u-ziel"></p></div>
+    <div id="tempo" class="tempo"></div>
+    <div id="timer" hidden role="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle id="t-ring" cx="22" cy="22" r="18"/></svg><div><small id="t-name"></small><b id="t-zeit"></b></div><button id="t-plus" class="klein">+30 s</button><button id="t-weg" class="klein hell">Weiter</button></div>
+    <div id="feld"></div>
+    <p id="u-tipp" class="tipp"></p>
+  </section>
+</main>
+<main id="figur" hidden>
+  <header><button id="k-zu" class="rund" aria-label="Zur Startseite"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button></header>
+  <div id="k-seg" class="segm" role="group" aria-label="Ansicht" hidden><button data-s="anfang" aria-pressed="false" hidden>Anfang</button><button data-s="jetzt" aria-pressed="true">Jetzt</button><button data-s="ziel" aria-pressed="false">Ziel</button></div>
+  <section class="blatt" id="k-blatt">
+    <h1>Deine Figur</h1><p class="unter" id="k-stand"></p>
+    <div id="k-werte" class="werte"></div>
+    <p id="k-seit" class="unter" hidden></p>
+    <button class="haupt" id="k-neu">Neue Fotos auswählen</button>
+    <details id="k-tipps"><summary>So werden die Fotos gut</summary><ul class="punkte"><li>Normal und locker stehen, nicht im Pump. Am besten morgens oder vor dem Training.</li><li>Drei Fotos: von vorne, von der Seite, von hinten.</li><li>Jedes Mal gleicher Ort, gleiches Licht, gleicher Abstand, kurze Hose.</li><li>Wenn du magst, ein viertes Foto von vorne angespannt.</li></ul></details>
+    <input type="file" id="k-datei" accept="image/jpeg,image/png,image/webp" multiple hidden>
+    <div id="k-wahl" hidden><div id="k-fotos" class="streif"></div><label class="datum">Aufgenommen am<input type="date" id="k-tag"></label><button class="haupt" id="k-los">Auswerten</button><button class="neben" id="k-ab">Abbrechen</button><p class="leise" id="k-hin"></p></div>
+    <div id="k-warte" role="status" hidden><i class="lauf"></i><p id="k-was"></p><button class="klein" id="k-stop">Stopp</button></div>
+    <p id="k-fehler" class="hinweis" role="status" hidden></p>
+    <div id="k-erg" hidden></div>
+    <div id="k-ziel" hidden></div>
+    <div id="k-gal" hidden><h2>Deine Fotos</h2>
+      <div id="g-zu"><p class="unter">Verschlüsselt. Nur mit deinem Code zu öffnen.</p><button class="neben" id="g-oeffnen">Fotos öffnen</button></div>
+      <div id="g-auf" hidden><button class="neben breit" id="g-vn" hidden>Vorher und nachher</button><div class="filter"><select id="g-muskel" aria-label="Muskel"></select><select id="g-zeit" aria-label="Zeitraum"><option value="alle">Gesamte Zeit</option><option value="quartal">Letzte 3 Monate</option><option value="jahr">Dieses Jahr</option></select><select id="g-sort" aria-label="Sortierung"><option value="neu">Neueste zuerst</option><option value="alt">Älteste zuerst</option><option value="plus">Größter Fortschritt</option></select></div><div id="g-netz" class="netz"></div><p class="unter" id="g-leer" hidden>Dazu gibt es noch keine Fotos.</p><button class="neben" id="g-sperren">Fotos sperren</button></div></div>
+    <button class="neben" id="k-zielneu">Zielbild auswählen</button>
+    <details id="k-essen"><summary>Essen und Gewicht</summary><p>Freiwillig. Isst du jede Woche das Gleiche, reicht ein einziger Eintrag. Er bleibt gespeichert und fließt in jede Auswertung ein.</p><textarea id="e-text" rows="4" maxlength="3000" aria-label="Was du in einer normalen Woche isst" placeholder="Morgens …, mittags …, abends …, zwischendurch …, am Wochenende …"></textarea><label class="datum">Ich ändere daran nichts, sag mir nur, was es ausmacht<input id="e-fest" type="checkbox"></label><label class="datum">Größe in cm<input id="e-cm" inputmode="numeric" autocomplete="off"></label><label class="datum">Gewicht heute, morgens nüchtern<input id="e-kilo" inputmode="decimal" autocomplete="off" aria-label="Gewicht heute in Kilo"></label><p class="unter" id="e-stand"></p><button class="neben" id="e-ok">Speichern</button><p class="leise" id="e-info" role="status"></p></details>
+    <details id="k-einf"><summary>Auswertung einfügen</summary><p>Hast du deine Fotos auf der Claude-Seite auswerten lassen? Füg den kopierten Text hier ein.</p><textarea id="k-text" rows="2" aria-label="Auswertung als Text"></textarea><button class="neben" id="k-ein">Übernehmen</button></details>
+    <details><summary>Selbst nachbessern</summary><p>Nur falls du einen Wert anders siehst.</p><div id="regler"></div><button class="neben" id="k-weg">Auf Startwerte zurücksetzen</button></details>
+  </section>
+  <div id="k-code" class="deck" role="dialog" aria-modal="true" aria-labelledby="c-titel" hidden><form id="c-form"><h2 id="c-titel"></h2><p id="c-text"></p><input id="c-1" type="password" autocomplete="off" placeholder="Code, mindestens 6 Zeichen" aria-label="Code"><input id="c-2" type="password" autocomplete="off" placeholder="Code wiederholen" aria-label="Code wiederholen"><p id="c-info" role="status"></p><button class="haupt" id="c-ok" type="submit">Weiter</button><button class="neben" id="c-ohne" type="button">Ohne Speichern weiter</button><button class="neben" id="c-zu" type="button">Abbrechen</button></form></div>
+  <div id="k-vn" class="gross" role="dialog" aria-modal="true" aria-labelledby="n-titel" hidden><header><button id="n-zu" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button><b id="n-titel">Vorher und nachher</b><span></span></header><div class="innen"><div id="n-box" class="vn"><canvas id="n-alt" role="img" aria-label="Vorher"></canvas><canvas id="n-neu" role="img" aria-label="Nachher"></canvas><i></i><span id="n-ta"></span><span id="n-tn"></span></div><div class="regel"><input type="range" id="n-reg" min="0" max="100" value="50" aria-label="Vorher und nachher verschieben"></div><div class="wahl" id="n-ansicht"></div><p class="unter" id="n-text"></p></div></div>
+  <div id="k-gross" class="gross" role="dialog" aria-modal="true" aria-labelledby="v-titel" hidden><header><button id="v-zu" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button><b id="v-titel"></b><span></span></header><div class="bildfeld"><canvas id="v-bild" role="img" aria-label="Foto"></canvas><button id="v-vor" class="rund" aria-label="Vorheriges Foto"><svg viewBox="0 0 24 24"><path d="M15 5.500L8.500 12 15 18.500" class="l"/></svg></button><button id="v-nach" class="rund" aria-label="Nächstes Foto"><svg viewBox="0 0 24 24"><path d="M9 5.500l6.500 6.500L9 18.500" class="l"/></svg></button></div><div class="innen"><div id="v-info"></div><button class="haupt" id="v-werten">Jetzt auswerten</button><button class="neben" id="v-weg">Foto löschen</button></div></div>
+</main>
+<main id="fertig" hidden><div class="stapel" id="stapel" aria-hidden="true"></div><h1 id="f-titel"></h1><p id="f-text"></p><p id="f-weg"></p><h2>Besser als letztes Mal</h2><ul class="liste" id="f-neu"></ul><p id="f-morgen"></p><button class="haupt" id="f-ok">Fertig</button></main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

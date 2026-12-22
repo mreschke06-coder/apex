@@ -1,0 +1,31 @@
+// Ruhige Motivation: nur eigene, echte Werte. Keine Sprueche, kein Druck, nichts Erfundenes.
+import {PLAN,TAGE} from './plan.js';
+import * as D from './speicher.js';
+const abstand=(a,b)=>Math.round((D.ausTag(b)-D.ausTag(a))/864e5),de=(x,n=0)=>x.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n});
+const MARKEN=[10,25,50,75,100,150,200,250,300,400,500];
+export const seit=t=>D.ausTag(t).toLocaleDateString('de-DE',{day:'numeric',month:'long',...(t.slice(0,4)==D.tag().slice(0,4)?{}:{year:'numeric'})});
+// Bewegtes Gewicht: Platte zaehlt 5 kg, je Seite zaehlt doppelt
+export const bewegt=ueb=>Object.entries(ueb).reduce((a,[id,s])=>{const p=PLAN[id],f=(p?.art=='platte'?5:p?.art=='kg'?1:0)*(p?.zusatz=='je Seite'?2:1);return a+s.reduce((q,x)=>q+x[0]*x[1]*f,0)},0);
+export const masse=kg=>kg<1000?`${de(Math.round(kg/10)*10)} kg`:`${de(kg/1000,kg<1e5?1:0)} Tonnen`;
+// Vom Anfang bis heute je Uebung: erst Gewicht, sonst Wiederholungen
+export function verbessert(id){const p=PLAN[id],v=D.verlauf(id);if(!v.length||p.art=='lauf')return null;const a=p.stand,b=v.at(-1).s,m=x=>x.reduce((q,y)=>q+y[1],0)/x.length;
+  if(b[0][0]>a[0][0])return{id,von:D.gewicht(p,a[0][0])||'ohne Gewicht',auf:D.gewicht(p,b[0][0]),z:(b[0][0]-a[0][0])/Math.max(1,a[0][0])};
+  if(b[0][0]==a[0][0]&&m(b)>m(a)+.2)return{id,von:D.kurz(p,a),auf:D.kurz(p,b),z:(m(b)-m(a))/m(a)/2};return null}
+// Ein Satz fuer die Startseite. Koerperwerte stehen dort nie: im Studio schaut mal jemand mit.
+export function moment(t,{fertig=false,wochen=0}={}){const S=D.daten().sitzungen,h=D.tag(),plan=TAGE[t],n=S.length;
+  if(fertig)return'';if(!n)return plan?'Deine erste Einheit hier. Ab jetzt merkt sich die App, was sich verändert.':'';
+  const pause=abstand(S.reduce((a,s)=>s.tag>a?s.tag:a,''),h);if(plan&&pause>=6)return`${pause} Tage Pause. Die kurze Version reicht, um wieder reinzukommen.`;
+  if(plan&&MARKEN.includes(n+1))return`Das wird deine ${n+1}. Einheit.`;
+  const satz=[],mo=D.tag(D.montag()),wo=S.filter(s=>s.tag>=mo),kg=S.reduce((a,s)=>a+bewegt(s.ueb),0),erst=S.reduce((a,s)=>s.tag<a?s.tag:a,h);
+  if(!plan){const k=wo.reduce((a,s)=>a+bewegt(s.ueb),0);return wo.length?`Diese Woche: ${wo.length} ${wo.length==1?'Einheit':'Einheiten'}${k?`, ${masse(k)} bewegt`:''}.`:''}
+  for(const id of plan.ueb){const v=verbessert(id);if(v&&satz.length<3)satz.push(`${PLAN[id].name}: am Anfang ${v.von}, jetzt ${v.auf}.`)}
+  const id=plan.ueb.find(i=>PLAN[i].art!='lauf'),l=D.verlauf(id).at(-1);if(l&&!D.schritt(id))satz.push(`Letztes Mal ${PLAN[id].name}: ${D.kurz(PLAN[id],l.s)}. Eine mehr ist schon Fortschritt.`);
+  if(kg>2e4)satz.push(`${masse(kg)} hast du seit dem ${seit(erst)} bewegt.`);if(wochen>1)satz.push(`${wochen} Wochen in Folge dabei.`);
+  return satz.length?satz[abstand('2026-01-01',h)%satz.length]:''}
+// Nach dem Training: was heute passiert ist
+export function bilanz(s){const S=D.daten().sitzungen,n=S.length,kg=bewegt(s.ueb),r=[];if(kg)r.push(`${masse(kg)} bewegt.`);if(n==1)r.push('Der Anfang ist gemacht.');else if(MARKEN.includes(n))r.push(`Das war deine ${n}. Einheit.`);if(s.kurz)r.push('Die kurze Version zählt genauso.');return r.join(' ')}
+// Vergleich eines Satzes mit dem gleichen Satz vom letzten Mal
+export function mehr(id,k,g,w){const a=D.verlauf(id).at(-1)?.s[k]||PLAN[id].stand?.[k];if(!a)return null;if(g>a[0])return{kurz:'↑',lang:'mehr Gewicht als letztes Mal'};if(g==a[0]&&w>a[1])return{kurz:`+${w-a[1]}`,lang:`${w-a[1]} mehr als letztes Mal`};return null}
+// Figur vom Anfang gegen heute, groesste Veraenderungen zuerst. Auch Rueckschritte stehen da.
+export function koerperWeg(a,b,namen){const r=Object.keys(namen).filter(k=>a[k]!=null&&b[k]!=null).map(k=>[k,b[k]-a[k]]).filter(x=>Math.abs(x[1])>=(x[0]=='kfa'?.5:2)).sort((x,y)=>Math.abs(y[1])*(y[0]=='kfa'?4:1)-Math.abs(x[1])*(x[0]=='kfa'?4:1)).slice(0,3);
+  return r.map(([k,d])=>`${namen[k]} ${d>0?'+':'−'}${de(Math.abs(d),k=='kfa'?1:0)}${k=='kfa'?' %':''}`).join(' · ')}

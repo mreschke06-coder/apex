@@ -1,0 +1,62 @@
+// Alles bleibt auf dem Geraet.
+import {PLAN} from './plan.js';
+const K='stetig.v1';let d;
+// STARTWERTE gibt es nur in der privaten Fassung
+const START=typeof STARTWERTE!='undefined'?STARTWERTE:{};
+const leer=()=>({v:1,sitzungen:[],laufend:null});
+try{d=JSON.parse(localStorage.getItem(K))||leer()}catch{d=leer()}
+export let haelt=true;
+export const daten=()=>d;
+export function sichern(){try{localStorage.setItem(K,JSON.stringify(d));haelt=true}catch{haelt=false}}
+export const tag=(x=new Date())=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+export const montag=(x=new Date())=>{const m=new Date(x.getFullYear(),x.getMonth(),x.getDate());m.setDate(m.getDate()-(m.getDay()+6)%7);return m};
+export const ausTag=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+export function verlauf(id){return d.sitzungen.filter(s=>s.ueb[id]?.length).map(s=>({tag:s.tag,s:s.ueb[id]}))}
+export const letzter=id=>{const v=verlauf(id);return v.length?v[v.length-1].s:PLAN[id].stand};
+export const gewicht=(p,g)=>p.art=='platte'?`Platte ${g}`:p.art=='kg'||p.extra&&g?`${g} kg`:'';
+export const kurz=(p,s)=>{if(!s?.length)return'';const w=s.map(x=>x[1]),u=p.art=='zeit'?' s':'';return w.every(x=>x==w[0])?`${s.length} × ${w[0]}${u}`:w.join(' · ')+u};
+// Naechster Schritt: erst Wiederholungen voll, dann Gewicht. Bei leichten Platten zuerst mehr Wiederholungen.
+const kleinerSprung=g=>g>=3; // von 2 auf 1 waere gleich die Haelfte
+const zielWdh=(p,g,w,n)=>Math.max(p.von,Math.min(p.bis,Math.round(30*(g*(1+w/30)/n-1))-1)); // Epley, eine Wiederholung Reserve
+const grenze=p=>p.von==p.bis?p.von-3:p.von;
+// Nach einem Satz: lohnt sich fuer die naechsten Saetze weniger Gewicht?
+export function leichter(p,g,w){if(p.art!='platte'&&p.art!='kg'||w>grenze(p))return null;if(!kleinerSprung(g))return{g,w:Math.max(1,w),pause:30,text:'30 s länger Pause',grund:`${w} Wdh. waren schwer. ${gewicht(p,g-1||1)} wäre aber zu leicht, darum ruhst du etwas länger.`};
+  return{g:g-1,w:zielWdh(p,g,w,g-1),text:`Weiter mit ${gewicht(p,g-1)}`,grund:w<p.von?`${w} Wdh. liegen unter deinem Bereich. Mit weniger Gewicht trainierst du jetzt besser.`:`${w} Wdh. waren schon die Grenze. So bleibst du im nächsten Satz im Bereich.`}}
+// Vor dem Training: nach langer Pause, bei zwei zu schweren Einheiten oder bei Stillstand eine Stufe runter
+export function runter(id,heute=tag()){const p=PLAN[id],v=verlauf(id);if(p.art!='platte'&&p.art!='kg'||!v.length)return null;const l=v.at(-1).s,g=l[0][0];if(!kleinerSprung(g))return null;
+  const W=Math.round((ausTag(heute)-ausTag(v.at(-1).tag))/6048e5),da=(w,grund)=>({g:g-1,w,runter:1,text:`Heute ${gewicht(p,g-1)}`,grund});
+  if(W>=3)return da(zielWdh(p,g,l[0][1],g-1),`Letztes Mal ist ${W} Wochen her. Leichter einsteigen, dann bist du schnell wieder da.`);
+  const gl=v.slice(-4).filter(x=>x.s[0][0]==g),sum=x=>x.s.reduce((a,y)=>a+y[0]*(30+y[1]),0);
+  if(v.length>1&&v.slice(-2).every(x=>x.s[0][0]==g&&x.s[0][1]<p.von-(p.von==p.bis?2:0)))return da(zielWdh(p,g,l[0][1],g-1),`Zweimal unter ${p.von} Wdh. mit ${gewicht(p,g)}. Eine Stufe leichter bringt dir gerade mehr.`);
+  if(gl.length==4&&v.length>=4&&!l.every(x=>x[1]>=p.bis)&&gl.slice(1).every(x=>sum(x)<=sum(gl[0])))return da(p.bis,`Seit 4 Einheiten kein Fortschritt mit ${gewicht(p,g)}. Einmal leichter und sauber, dann baust du neu auf.`);return null}
+export function schritt(id){const p=PLAN[id];
+  // Bauch mit eigenem Gewicht: alle Saetze voll, dann ein Kilo mehr
+  if(p.extra){const s=letzter(id),g=s[0][0];return g&&s.length>=p.saetze&&s.every(x=>x[0]==g&&x[1]>=p.bis)&&verlauf(id).length?{g:g+1,w:Math.max(8,p.bis-3),neu:1,text:`${g+1} kg probieren`,grund:`${kurz(p,s)} mit ${g} kg geschafft.`}:null}
+  if(p.art!='platte'&&p.art!='kg')return null;const r=runter(id);if(r)return r;const s=letzter(id),g=s[0][0];if(s.length<p.saetze||!s.every(x=>x[0]==g&&x[1]>=p.bis))return null;
+  const sprung=1/g,mehr=p.bis+3;if(p.art=='platte'&&sprung>.34&&!s.every(x=>x[1]>=mehr))return{g,w:mehr,text:`${p.saetze} × ${mehr} probieren`,grund:`Platte ${g+1} wäre noch ein großer Sprung.`};
+  return{g:g+1,w:p.von,neu:1,text:`${gewicht(p,g+1)} probieren`,grund:`${kurz(p,s)} mit ${gewicht(p,g)} geschafft.`}}
+export function einlesen(t){const n=JSON.parse(t);if(n?.v!=1||!Array.isArray(n.sitzungen)||!n.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s.tag)&&s.ueb&&typeof s.ueb=='object'))throw 0;d={v:1,sitzungen:n.sitzungen,laufend:null,...(figurOk(n.figur)?{figur:n.figur}:{}),...(zielOk(n.zielform)?{zielform:n.zielform}:{}),...(kiloOk(n.kilo)?{kilo:n.kilo}:{}),...(typeof n.essen=='string'?{essen:n.essen.slice(0,3000)}:{}),...(n.essenFest!=null?{essenFest:n.essenFest?1:0}:{}),...(cmOk(n.cm)?{cm:n.cm}:{})};sichern()}
+// Koerperform der 3D-Figur: je Gruppe 0..100 und Koerperfett in Prozent, mit Verlauf je Tag
+const zahl=x=>typeof x=='number'&&x>=0&&x<=100;
+const figurOk=f=>f&&Array.isArray(f)&&f.every(e=>/^\d{4}-\d\d-\d\d$/.test(e.tag)&&e.w&&typeof e.w=='object'&&Object.values(e.w).every(zahl));
+export const figurVerlauf=()=>d.figur||START.figur||[];
+export const figur=()=>figurVerlauf().at(-1)?.w||null;
+// Zielform: null heisst bewusst keine
+export const ziel=()=>(d.zielform===undefined?START.ziel:d.zielform)||null;
+const zielOk=z=>z&&typeof z=='object'&&z.w&&typeof z.w=='object'&&Object.values(z.w).every(zahl);
+// Essen grob in eigenen Worten, Gewicht freiwillig. Bleibt auf diesem Geraet.
+const kiloOk=k=>Array.isArray(k)&&k.every(e=>/^\d{4}-\d\d-\d\d$/.test(e.tag)&&typeof e.kg=='number'&&e.kg>=30&&e.kg<=250);
+const cmOk=x=>typeof x=='number'&&x>=120&&x<=230;
+export const essen=()=>d.essen??START.essen??'',cm=()=>d.cm||START.cm||null,kilos=()=>d.kilo||(START.kg?[{tag:START.tag,kg:START.kg}]:[]);
+// Wer sein Essen nicht aendern will, bekommt nur gesagt, was es ausmacht
+export const fest=()=>!!(d.essenFest??START.fest);
+export function festSetzen(x){d.essenFest=x?1:0;sichern()}
+// Sicherung samt Startwerten, damit beim Umzug nichts fehlt
+export const sicherung=()=>JSON.stringify({...d,...(essen()?{essen:essen()}:{}),...(fest()?{essenFest:1}:{}),...(cm()?{cm:cm()}:{}),...(kilos().length?{kilo:kilos()}:{}),...(figurVerlauf().length?{figur:figurVerlauf()}:{}),...(ziel()?{zielform:ziel()}:{})});
+export function cmSetzen(x){if(cmOk(x))d.cm=x;sichern()}
+export function essenSetzen(t){d.essen=t.trim().slice(0,3000);sichern()}
+export function kiloSetzen(kg,t=tag()){const v=kilos().filter(e=>e.tag!=t);d.kilo=(kg==null?v:[...v,{tag:t,kg}]).sort((a,b)=>a.tag<b.tag?-1:1);sichern()}
+// Verlauf der letzten Wochen: Steigung in Prozent pro Woche, erst ab zwei Wochen Abstand aussagekraeftig
+export function kiloTrend(k=kilos()){const l=k.at(-1);if(!l)return null;const T=e=>(new Date(e.tag)-new Date(l.tag))/6048e5,v=k.filter(e=>T(e)>=-6);if(v.length<2||T(v[0])>-2)return null;
+  const n=v.length,mx=v.reduce((a,e)=>a+T(e),0)/n,my=v.reduce((a,e)=>a+e.kg,0)/n,s=v.reduce((a,e)=>a+(T(e)-mx)*(e.kg-my),0)/v.reduce((a,e)=>a+(T(e)-mx)**2,0);return{proWoche:s/my*100,kg:s,wochen:Math.round(-T(v[0]))}}
+export function figurSetzen(w,t=tag(),q='hand'){const v=figurVerlauf().filter(e=>e.tag!=t);d.figur=w?[...v,{tag:t,w:{...w},q}].sort((a,b)=>a.tag<b.tag?-1:1):[];sichern()}

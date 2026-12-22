@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+# Private Werte und Fotos gehoeren nie hierher
+privat/
+priv/
+form.json
+*.heic
+.DS_Store
