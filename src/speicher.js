@@ -26,7 +26,9 @@ export function austragen(s){d.sitzungen=d.sitzungen.filter(x=>x!==s);sichern()}
 // Eigene Notiz je Uebung, zum Beispiel die Sitzhoehe
 export const notiz=id=>d.notiz?.[id]||'';
 export function notizSetzen(id,t){t=t.trim().slice(0,300);d.notiz={...d.notiz};if(t)d.notiz[id]=t;else delete d.notiz[id];sichern()}
-export const kurz=(p,s)=>{if(!s?.length)return'';const w=s.map(x=>x[1]),u=p.art=='zeit'?' s':'';return w.every(x=>x==w[0])?`${s.length} × ${w[0]}${u}`:w.join(' · ')+u};
+// Lauf: [Puls, Sekunden, Kilometer]
+export const laufText=x=>[`${Math.round(x[1]/60)} Min`,x[2]?`${x[2].toLocaleString('de-DE',{minimumFractionDigits:1})} km`:'',x[0]?`Puls ${x[0]}`:''].filter(Boolean).join(' · ');
+export const kurz=(p,s)=>{if(!s?.length)return'';if(p.art=='lauf')return laufText(s[0]);const w=s.map(x=>x[1]),u=p.art=='zeit'?' s':'';return w.every(x=>x==w[0])?`${s.length} × ${w[0]}${u}`:w.join(' · ')+u};
 // Naechster Schritt: erst Wiederholungen voll, dann Gewicht. Bei leichten Platten zuerst mehr Wiederholungen.
 const kleinerSprung=g=>g>=3; // von 2 auf 1 waere gleich die Haelfte
 const zielWdh=(p,g,w,n)=>Math.max(p.von,Math.min(p.bis,Math.round(30*(g*(1+w/30)/n-1))-1)); // Epley, eine Wiederholung Reserve
@@ -45,6 +47,8 @@ const letzterVoll=id=>verlauf(id).filter(x=>!x.leicht).at(-1)?.s||letzter(id);
 export function schritt(id){const p=PLAN[id];if(leicht())return null;
   // Bauch mit eigenem Gewicht: alle Saetze voll, dann ein Kilo mehr
   if(p.extra){const s=letzterVoll(id),g=s[0][0];return g&&s.length>=p.saetze&&s.every(x=>x[0]==g&&x[1]>=p.bis)&&verlauf(id).length?{g:g+1,w:Math.max(8,p.bis-3),neu:1,text:`${g+1} kg probieren`,grund:`${kurz(p,s)} mit ${g} kg geschafft.`}:null}
+  // Halten und Dead Bug: in kleinen Stufen laenger, bis zur Obergrenze
+  if(p.art=='zeit'||p.art=='koerper'){const s=letzterVoll(id),w=Math.min(...s.map(x=>x[1])),[auf,max]=p.art=='zeit'?[10,90]:[2,20],n=Math.min(max,w+auf);return verlauf(id).length&&s.length>=p.saetze&&w>=p.bis&&w<max?{g:s[0][0],w:n,neu:1,text:`${p.saetze} × ${n}${p.art=='zeit'?' s':''} probieren`,grund:`${kurz(p,s)} geschafft.`}:null}
   if(p.art!='platte'&&p.art!='kg')return null;const r=runter(id);if(r)return r;const s=letzterVoll(id),g=s[0][0];if(s.length<p.saetze||!s.every(x=>x[0]==g&&x[1]>=p.bis))return null;
   const sprung=1/g,mehr=p.bis+3;if(p.art=='platte'&&sprung>.34&&!s.every(x=>x[1]>=mehr))return{g,w:mehr,text:`${p.saetze} × ${mehr} probieren`,grund:`Platte ${g+1} wäre noch ein großer Sprung.`};
   return{g:g+1,w:p.von,neu:1,text:`${gewicht(p,g+1)} probieren`,grund:`${kurz(p,s)} mit ${gewicht(p,g)} geschafft.`}}
