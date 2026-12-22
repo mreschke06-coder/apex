@@ -1,0 +1,26 @@
+// Die Frage vor dem Training. Alle Zahlen sind echt: aus Studien oder aus dem Kalender gerechnet.
+// 17 von 100: Kraft- und Ausdauerempfehlung erfuellt, 32 Laender (Br J Sports Med 2023). Rund die Haelfte: 40 bis 65 % Abbruch im ersten
+// halben Jahr (J Sports Sci Med 2023). 10 Wochen Pause, 5 zurueck: Halonen 2024. Doppelt so schnell nach 24 Stunden: MacDougall 1995.
+// Drei Monate: Gewohnheit bei Sport im Mittel 91 Tage (Lally 2010).
+const wt=d=>d.getDay(),plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+export function bisSommer(h){const m=h.getMonth()+1;if(m>5&&m<9)return null;let z=new Date(h.getFullYear()+(m>8?1:0),5,1),t=0,e=0;for(let d=plus(h,0);d<z;d=plus(d,1)){t++;if(wt(d))e++}return{tage:t,einheiten:e}}
+export function fragen({h,min,kraft}){const s=bisSommer(h);return[
+  'Willst du nicht einen Sommer in deinem Leben deinen Traumkörper haben?',
+  s&&`Noch ${s.einheiten} Trainings bis zum Sommer. Wie viele davon machst du wirklich?`,
+  'Rund die Hälfte hört im ersten halben Jahr wieder auf. Gehörst du dazu?',
+  `Heute sind es ${min} Minuten. Das sind ${Math.round(min/14.4)}\u00a0% deines Tages. Zu viel verlangt?`,
+  'Plan, Studio, Zeit: alles da. Was fehlt noch außer dir?',
+  'Nur 17 von 100 Erwachsenen trainieren Kraft und Ausdauer genug. Und du?',
+  s&&'Wie sieht dein Körper im Sommer aus, wenn du heute gehst? Und wenn nicht?',
+  kraft&&'Einen Tag nach dem Training baut der Muskel doppelt so schnell auf. Startest du das heute?',
+  'Und wenn das der letzte Neuanfang war, den du je brauchst?',
+  s&&`Noch ${s.tage} Tage. Dieser Sommer oder wieder erst der nächste?`,
+  'Muskeln erinnern sich: 10 Wochen Pause sind in 5 wieder drin. Worauf wartest du?',
+  'Die Hälfte hört zu früh auf und sieht nie, was möglich war. Willst du es sehen?',
+  'Ein Training mehr pro Woche sind 52 im Jahr. Fängt das heute an?',
+  'Wann stehst du so vor dem Spiegel, wie du es dir vorstellst?',
+  'Nach rund drei Monaten geht Training fast von selbst. Hältst du so lange durch?',
+  'In einem Jahr schaust du auf heute zurück. Was willst du dann sehen?',
+  s&&'Drei Monate Sommer, neun Monate Vorbereitung. Nutzt du den Tag heute?'].filter(Boolean)}
+const tagNr=h=>Math.round(Date.UTC(h.getFullYear(),h.getMonth(),h.getDate())/864e5);
+export const frage=o=>{const f=fragen(o);return f[(tagNr(o.h)*2+(o.h.getHours()>=14?1:0))%f.length]};

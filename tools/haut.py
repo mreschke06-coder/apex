@@ -6,14 +6,14 @@ from form import haare
 from skulptur import linie3
 def st(q,lo,hi): t=np.clip((q-lo)/(hi-lo),0,1); return t*t*(3-2*t)
 def norm(q): return (q-q.mean())/q.std()
-HAAR=np.array([.036,.022,.014])
+HAAR=np.array([.036,.022,.014]); TON=np.array([.490,.290,.202])  # Zielton der Haut (linear), gleich fuer Kopf und Koerper
 class Farben:
     def __init__(s,data):
         s.lad=lambda n:(np.array(Image.open(data+'/skins/textures/'+n+'.png').convert('RGB')).astype(np.float32)/255)**2.2
         s.alt,s.jung=s.lad('old_lightskinned_male_diffuse2'),s.lad('young_lightskinned_male_diffuse2'); r=np.random.default_rng(11); s.rausch=[norm(gaussian_filter(r.standard_normal((2048,2048)).astype(np.float32),k)) for k in(26,9,4)]
         yy,xx=np.mgrid[0:2048,0:2048]; k=(np.abs(yy-1057)<200)&(xx>1640)&(xx<1990); s.jung=s.jung*(s.alt[k].mean(0)/s.jung[k].mean(0)); s.kopfmittel=s.alt[k].mean(); s.lum=gaussian_filter(s.alt.mean(2)/s.kopfmittel,7); s.mass=None
     def vorbereiten(s,K):
-        m=K['m']; r=m.copy(); r[1500:]=0; r[:,1300:]=0; ge=0; s.mass=np.array([.470,.272,.186])/s.alt[r].mean(0)
+        m=K['m']; r=m.copy(); r[1500:]=0; r[:,1300:]=0; ge=0; s.mass=TON/s.alt[r].mean(0)
     def malen(s,K,saat=1):
         W,H,m,P,N,gu,gv,a=[K[k] for k in('W','H','m','P','N','gu','gv','a')]; u0,v0,u1,v1=K['fen']; f=W/((u1-u0)*2048); xx=((np.arange(W)+.5)/W*(u1-u0)+u0)*2048-.5; yy=((np.arange(H)+.5)/H*(v1-v0)+v0)*2048-.5; XX,YY=np.meshgrid(xx.astype(np.float32),yy.astype(np.float32))
         fein=f>1.5; hol=lambda A:map_coordinates(A,[YY,XX],order=3 if fein else 1,mode='nearest').astype(np.float32); G=lambda q,r:gaussian_filter(q.astype(np.float32),r*f); rg=np.random.default_rng(saat); roh=lambda r:norm(gaussian_filter(rg.standard_normal((H,W)).astype(np.float32),r))
@@ -26,6 +26,9 @@ class Farben:
             au=np.exp(-(((aX-.031)/.026)**2+((Y-.822)/.014)**2)**2)*(Z>.09)*kopf
             w=np.stack([G(q[...,k]*m,5)/np.maximum(G(m,5),1e-3) for k in range(3)],-1); wange=np.median(q[m&(np.abs(aX-.045)<.012)&(np.abs(Y-.797)<.008)],0); q=w+(q-w)*.35
             q=q*(1-au[...,None]*.85)+wange*np.array([.93,.86,.84])*au[...,None]*.85
+        # Grundton ueberall gleich: Beine nicht roeter als der Oberkoerper
+        gl=np.maximum(G(m,60),1e-3); tf=np.stack([G(q[...,k]*m,60)/gl for k in range(3)],-1); q=q*(1+(TON/np.maximum(tf,1e-3)-1)*(.62*np.clip(gl*1.2,0,1))[...,None])
+        l3=q.mean(2,keepdims=True); gb=np.maximum(G(m,16),1e-3); vr=np.stack([G(q[...,k]/np.maximum(l3[...,0],1e-3)*m,16)/gb for k in range(3)],-1); q=q*(TON/TON.mean()/np.maximum(vr,1e-3))**(.88*np.clip(leg+.4*arm,0,1)[...,None]); hl=G(l3[...,0]*m,20)/np.maximum(G(m,20),1e-3); q=q*(TON.mean()/np.maximum(hl,1e-3))[...,None]**(.45*np.clip(leg,0,1)[...,None])
         # Masken
         lum=hol(s.lum); gm=np.maximum(G(m,14),.02); hM=G(kopf&(XX<1720)&(lum<.80)&((Z<.10)|(Y>.86)),14)/gm; hM=st(hM,.18,.90)
         # Haaransatz frei geformt: Stirn, leichte Geheimratsecken, Schlaefe, Kotelette
@@ -36,7 +39,7 @@ class Farben:
         by=np.interp(aX,[.010,.018,.030,.042,.051,.057],[.8322,.8342,.8378,.8396,.8372,.8338]); bd=np.interp(aX,[.008,.013,.024,.040,.050,.057],[.0010,.0040,.0042,.0032,.0018,.0005]); br=np.exp(-np.abs((Y-by)/bd)**2.4)*st(aX,.0085,.015)*(1-st(aX,.050,.057))*(Z>.08)*kopf
         s.letzt=dict(hM=hM,ba=ba,br=br); h=np.zeros((H,W),np.float32)
         # Durchblutung, Braeune, Flecken
-        fl=hol(s.rausch[0])*.6+hol(s.rausch[1])*.4; nase=np.exp(-((aX/.017)**2+((Y-.784)/.012)**2))*kopf*(Z>.14); wa=np.exp(-(((aX-.047)/.020)**2+((Y-.797)/.017)**2))*kopf*(Z>.07); ohr=st(aX,.076,.083)*kopf*(Y<.87)*(Y>.76); rot=.5+.22*fl-.20*kopf+.55*nase+.38*wa+.45*ohr+.50*np.exp(-((Y-.60)/.07)**2)*(N[...,2]<.3)*(aX<.30)+.35*(fore>.5)
+        fl=hol(s.rausch[0])*.6+hol(s.rausch[1])*.4; nase=np.exp(-((aX/.017)**2+((Y-.784)/.012)**2))*kopf*(Z>.14); wa=np.exp(-(((aX-.047)/.020)**2+((Y-.797)/.017)**2))*kopf*(Z>.07); ohr=st(aX,.076,.083)*kopf*(Y<.87)*(Y>.76); rot=.5+.22*fl-.20*kopf+.55*nase+.38*wa+.45*ohr+.50*np.exp(-((Y-.60)/.07)**2)*(N[...,2]<.3)*(aX<.30)+.18*(fore>.5)
         rot=np.clip(rot,0,1.3)[...,None]*(1-.8*hM[...,None]); q=q*(1+(rot-.45)*np.array([.12,-.13,-.19]))
         if kopf.any():
             un_=np.exp(-(((aX-.030)/.016)**2+((Y-.8085)/.0055)**2))*(Z>.09)*kopf; q=q*(1-un_[...,None]*np.array([.12,.20,.13])); lid=np.exp(-(((aX-.032)/.018)**2+((Y-.8270)/.0045)**2))*(Z>.09)*kopf; q=q*(1-lid[...,None]*np.array([.16,.23,.20]))
@@ -61,7 +64,7 @@ class Farben:
         ruf(ba**1.4,120,.0042,.95,lambda p,s_:np.where((p[:,[1]]>.752)&(np.abs(p[:,[0]])<.03),v(s_*.8,-.7*np.ones_like(s_),0*s_),v(s_*.10,-1*np.ones_like(s_),.15*np.ones_like(s_))),.28,hb*.95)
         ruf(hM**1.3,190 if fein else 75,.0050,.88,lambda p,s_:np.where(p[:,[1]]>.885,v(0*s_,-.15*np.ones_like(s_),np.ones_like(s_)),v(0*s_,-.8*np.ones_like(s_),.55*np.ones_like(s_))),.22,hb)
         if not fein:
-            ruf(np.clip(brh*.9,0,1),9,.013,.34,lambda p,s_:v(-s_*.6,.55*np.ones_like(s_),0*s_),.5,.55); ruf(lin,16,.012,.42,lambda p,s_:v(-s_*.4,-np.ones_like(s_),0*s_),.35,.55); ruf((fore>.5)*(a[...,3]<.5)*1.,7,.012,.30,lambda p,s_:v(s_*.7,-.6*np.ones_like(s_),-.4*np.ones_like(s_)),.4,.55); ruf((leg>.4)*(st(Y,-.10,-.35)*.9+.1),9,.013,.34,lambda p,s_:v(0*s_,-np.ones_like(s_),0*s_),.4,.55)
+            ruf(lin*(1-st(Y,.145,.185)),9,.009,.22,lambda p,s_:v(-s_*.4,-np.ones_like(s_),0*s_),.35,.55); ruf((fore>.5)*(a[...,3]<.5)*1.,7,.012,.30,lambda p,s_:v(s_*.7,-.6*np.ones_like(s_),-.4*np.ones_like(s_)),.4,.55); ruf((leg>.4)*(st(Y,-.10,-.35)*.9+.1),9,.013,.34,lambda p,s_:v(0*s_,-np.ones_like(s_),0*s_),.4,.55)
         s.haar=al; q=q*(1-al[...,None]*.92)+HAAR*(1.0+.25*roh(3)[...,None])*al[...,None]*.92; h+=gaussian_filter(al*np.where(br+ba>.05,1,0),.6)*.00010
         return q,h
 def fuellen(A,m):

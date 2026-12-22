@@ -1,8 +1,16 @@
-Stetig: verwendete freie Bausteine
+Apex: verwendete freie Bausteine
 
 3D-Koerper, Haut-, Augen- und Schuhvorlagen: MakeHuman Community, CC0 1.0 (gemeinfrei). Fuer diese App umgebaut:
-Koerperform, Muskelkarte, Haut, Kurzhaar, Bart, Kleidung und Bewegungen sind eigene Arbeit.
+Koerperform, Muskelkarte, Haut, Kleidung und Bewegungen sind eigene Arbeit.
 https://creativecommons.org/publicdomain/zero/1.0/
+
+Kopfform, Mimik, Augen und Wimpern: ICT-FaceKit, MIT-Lizenz, Copyright (c) 2020 USC Institute for Creative Technologies.
+https://github.com/ICT-VGL/ICT-FaceKit/blob/master/LICENSE
+Das Gesicht ist eine eigene Mischung und zeigt keine echte Person.
+
+Hautfarbe und Poren am Kopf: "Infinite, 3D Head Scan" by Lee Perry-Smith, Creative Commons Attribution 3.0 Unported.
+Based on a work at www.triplegangers.com. https://www.ir-ltd.net/ https://creativecommons.org/licenses/by/3.0/
+Veraendert: auf eine andere Kopfform uebertragen, Bart und Hautunreinheiten entfernt, Farbe und Poren angepasst.
 
 3D-Technik: three.js, MIT-Lizenz, Copyright (c) three.js authors. https://github.com/mrdoob/three.js/blob/dev/LICENSE
 

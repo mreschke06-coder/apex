@@ -38,7 +38,7 @@ function start(){
   else{const m=plan((t+1)%7);$('#titel').textContent='Heute frei';$('#info').textContent=`Erholung gehört dazu. Morgen: ${m.typ}, ${m.info}.`}
   const k=$('#los');k.hidden=!p;k.innerHTML=I.play+(off&&off.wt==t&&off.tag==tagDerWoche(t)?'Weiter trainieren':erledigt?'Noch einmal':'Training starten');k.onclick=()=>training(t,0);
   const kz=$('#kurz');kz.hidden=!p||!!erledigt||!!(off&&off.wt==t&&off.tag==tagDerWoche(t));if(p)kz.textContent=`Wenig Zeit oder Lust? Kurze Version, ca. ${dauer(t,KURZ[t])} Min`;kz.onclick=()=>training(t,0,1);
-  const mo=W.moment(t,{fertig:erledigt||t!=heuteTag(),wochen:wochen()});$('#moment').textContent=mo;$('#moment').hidden=!mo;
+  const mo=W.moment(t,{fertig:erledigt||t!=heuteTag(),wochen:wochen(),min:plan(t)?dauer(t):0});$('#moment').textContent=mo;$('#moment').hidden=!mo;
   const ids=(p||plan(1)).ueb;$('#ueb-titel').textContent=p?'Übungen':'Morgen';
   $('#regal').innerHTML=ids.map((id,i)=>{const q=PLAN[id];return`<button class="karte" data-i="${i}"><span class="bild"><img src="bilder/${id}.webp" alt="" loading="lazy" width="640" height="400"></span><b>${esc(q.name)}</b><small>${esc(q.kurz||zeile(id))}</small></button>`}).join('');
   $('#regal').onclick=e=>{const b=e.target.closest('.karte');if(b){if(D.daten().laufend)D.daten().laufend.kurz=0;training(p?t:1,+b.dataset.i)}};

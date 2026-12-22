@@ -19,4 +19,4 @@ npm run build
 Der Offline-Speicher bekommt dabei von selbst eine neue Nummer, offene Apps aktualisieren sich dann.
 
 ## Quellen
-Die Figur beruht auf dem gemeinfreien Grundkörper von [MakeHuman](http://www.makehumancommunity.org/) (CC0). Darstellung mit [three.js](https://threejs.org/) (MIT).
+Die Figur beruht auf dem gemeinfreien Grundkörper von [MakeHuman](http://www.makehumancommunity.org/) (CC0). Kopfform und Mimik: [ICT-FaceKit](https://github.com/ICT-VGL/ICT-FaceKit) (MIT, © 2020 USC Institute for Creative Technologies). Hautfarbe und Poren am Kopf: „Infinite, 3D Head Scan“ von Lee Perry-Smith ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), based on a work at www.triplegangers.com), verändert. Das Gesicht zeigt keine echte Person. Darstellung mit [three.js](https://threejs.org/) (MIT).

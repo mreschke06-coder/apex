@@ -7,24 +7,30 @@ export {UEB};
 export const STANDARD=typeof STARTFORM!='undefined'?STARTFORM:{brust:45,schultern:45,ruecken:45,arme:45,unterarme:45,bauch:50,beine:45,kfa:12};
 export const EIGEN=typeof STARTFORM!='undefined'; // Startform stammt aus eigenen Fotos
 const ease=t=>t*t*(3-2*t), glatt=t=>t<0?0:t>1?1:t*t*t*(t*(6*t-15)+10), rad=Math.PI/180;
+// Filmkurve: Mitte aus zwei bewaehrten Kurven, damit Haut weder orange noch blass wird
+T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }','vec3 CustomToneMapping(vec3 color){return mix(ACESFilmicToneMapping(color),AgXToneMapping(color*1.30),.22);}');
+const STUFEN=[3,2.6,2.25,2,1.75,1.5,1.3];
 export const PHASEN={brustpresse:['Drücken','Halten','Zurück'],std:['Ziehen','Halten','Zurück']};
 // Studio: Panorama als Hintergrund, Lichtkarte fuer Spiegelungen, gerechneter Boden (tools/studio.py, tools/licht.py)
 async function studio(r,s,basis,boden){const l=u=>new T.TextureLoader().loadAsync(basis+u);const [raum,bo,li]=await Promise.all([l('raum.webp'),l('boden.webp'),fetch(basis+'licht.bin').then(x=>x.arrayBuffer())]);
   raum.colorSpace=bo.colorSpace=T.SRGBColorSpace;raum.mapping=T.EquirectangularReflectionMapping;bo.anisotropy=8;s.background=raum;
   const t=new T.DataTexture(new Uint16Array(li),64,32,T.RGBAFormat,T.HalfFloatType);t.mapping=T.EquirectangularReflectionMapping;t.magFilter=t.minFilter=T.LinearFilter;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;
   const g=new T.PMREMGenerator(r);s.environment=g.fromEquirectangular(t).texture;g.dispose();t.dispose();boden.material.map=bo;boden.material.needsUpdate=true}
+// Weicher Schatten, wo der Koerper den Boden beruehrt: jede Kapsel (Arm, Bein, Rumpf) nimmt dem Punkt Licht weg
+const NK=16,naehe=(mat,kap,ersatz)=>{mat.onBeforeCompile=q=>{q.uniforms.kap=kap;q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vKw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvKw=(modelMatrix*vec4(transformed,1.)).xyz;');
+  q.fragmentShader=q.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vKw;uniform vec4 kap[${NK*2}];float naehe(){float o=1.;for(int i=0;i<${NK};i++){vec3 a=kap[i*2].xyz,b=kap[i*2+1].xyz-a,p=vKw-a;vec3 d=b*clamp(dot(p,b)/max(dot(b,b),1e-6),0.,1.)-p;float r=kap[i*2].w,l=max(dot(d,d),1e-6);o*=1.-.86*clamp(d.y/sqrt(l),0.,1.)*min(1.,r*r/l);}return o;}`);q.fragmentShader=ersatz(q.fragmentShader)};mat.needsUpdate=true};
 export class Buehne{
   constructor(canvas,basis){this.c=canvas;this.basis=basis;const r=this.r=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:!!globalThis.__foto});
-    r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
+    r.toneMapping=T.CustomToneMapping;r.toneMappingExposure=1.14;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
     const s=this.s=new T.Scene();s.environmentIntensity=.86;s.backgroundIntensity=.74;
-    const k=this.key=new T.DirectionalLight('#ffe6cc',3.05);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-1.35,right:1.35,top:1.45,bottom:-1.35,near:.5,far:9});k.shadow.bias=-.0005;k.shadow.normalBias=.004;k.shadow.radius=3.5;s.add(k,k.target);
+    const k=this.key=new T.DirectionalLight('#fff0e0',3.05);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-1.35,right:1.35,top:1.45,bottom:-1.35,near:.5,far:9});k.shadow.bias=-.0004;k.shadow.normalBias=.0035;k.shadow.radius=2.2;s.add(k,k.target);
     this.rim=new T.DirectionalLight('#b9ccff',2.6);s.add(this.rim,this.rim.target);this.fill=new T.DirectionalLight('#ffd9b4',.45);s.add(this.fill,this.fill.target);
     const bo=this.boden=new T.Group(),fl=new T.Mesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));
     fl.material.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float e=length(vMapUv-.5)*2.;diffuseColor.a=1.-smoothstep(.34,.92,e);}')};
-    const sch=new T.Mesh(new T.PlaneGeometry(6,6),new T.ShadowMaterial({opacity:.62,transparent:true,depthWrite:false}));sch.position.z=.002;sch.receiveShadow=true;fl.renderOrder=-2;sch.renderOrder=-1;bo.add(fl,sch);bo.rotation.x=-Math.PI/2;s.add(bo);this.fl=fl;
+    const sch=new T.Mesh(new T.PlaneGeometry(6,6),new T.ShadowMaterial({opacity:.62,transparent:true,depthWrite:false}));sch.position.z=.002;sch.receiveShadow=true;fl.renderOrder=-2;sch.renderOrder=-1;bo.add(fl,sch);bo.rotation.x=-Math.PI/2;s.add(bo);this.fl=fl;this.sch=sch;
     this.cam=new T.PerspectiveCamera(30,1,.1,30);this.dreh=0;this.dv=0;this.laeuft=false;this.links=null;this.versatz=[0,0];this.tempo=[2,1,3];this.uhr=0;this.fahrt=1;this.linienAn=true;this.zoom=1;
     this.zieh();}
-  async lade(){[this.f]=await Promise.all([ladeFigur(this.r,this.basis),studio(this.r,this.s,this.basis.replace('modell/','studio/'),this.fl)]);this.f.koerper(this.form||STANDARD);this.s.add(this.f.mesh);this.w=this.h=2;this.schaerfe=1;this.r.setSize(2,2,false);this.abstand=1;this.zeige('latzug',{dauer:0});await this.r.compileAsync(this.s,this.cam);const l=this.lay;this.lay=null;this.bild(performance.now());this.lay=l;this.w=0}
+  async lade(){[this.f]=await Promise.all([ladeFigur(this.r,this.basis),studio(this.r,this.s,this.basis.replace('modell/','studio/'),this.fl)]);this.f.koerper(this.form||STANDARD);this.s.add(this.f.mesh);naehe(this.sch.material,this.f.kap,f=>f.replace('opacity * ( 1.0 - getShadowMask() )','1.0 - naehe() * ( 1.0 - opacity * ( 1.0 - getShadowMask() ) )'));this.w=this.h=2;this.schaerfe=1;this.r.setSize(2,2,false);this.abstand=1;this.zeige('latzug',{dauer:0});await this.r.compileAsync(this.s,this.cam);const l=this.lay;this.lay=null;this.bild(performance.now());this.lay=l;this.w=0}
   // Ansicht von Hand wie auf einer Kugel: ein Finger dreht in alle Richtungen, auch ueber den Kopf und unter den Boden,
   // zwei Finger zoomen und verschieben, zweimal tippen holt nah heran. kugel=false (Startseite): senkrecht wischen scrollt die Seite.
   zieh(){const c=this.c,pt=new Map();let tip=0,weg=0,ab=0,mitte=null;this.nzoom=this.vzoom=1;this.neig=this.vneig=0;this.pan=[0,0,0];this.vpan=[0,0,0];this.az=this.el=this.dn=0;this.sinn=1;this.haelt=false;const schieb=(x,y)=>{const a=this.az,e=this.el;this.pan[0]+=x*Math.cos(a)-y*Math.sin(e)*Math.sin(a);this.pan[1]+=y*Math.cos(e);this.pan[2]-=x*Math.sin(a)+y*Math.sin(e)*Math.cos(a)};
@@ -47,7 +53,7 @@ export class Buehne{
   zeige(id,o={}){const u=id=='stand'?K.STAND:UEB[id];if(!u||!this.f)return;this.id=id;this.u=u;if(this.g){this.s.remove(this.g);this.g.traverse(m=>m.geometry&&m.geometry!==K.cylGeo&&m.geometry.type!='CylinderGeometry'&&m.geometry.dispose())}
     const b=new K.Baukasten();this.b=b;this.setzGeraet=u.bau(b,{platte:o.platte});this.g=b.g;this.s.add(this.g);this.f.farben(u.haupt,u.neben,u.seite);
     this.tempo=o.tempo||[2,1,3];this.uhr=-.8;{const zi={drueck:-20,zieh:-60,core:-42}[u.haupt.some(m=>/brust|schulterV|trizeps/.test(m))?'drueck':u.haupt.some(m=>/lat|trapez|bizeps|schulterH|schulterS/.test(m))?'zieh':'core'],w=(u.kam.bis[0]-zi)*rad;this.s.backgroundRotation.y=this.s.environmentRotation.y=w;this.fl.rotation.z=w;}this.dreh=0;this.dv=this.dn=0;this.heim=false;if(this.nzoom!=1||this.neig||this.gemeldet)this.ansichtZurueck();this.heim=false;this.vzoom=1;this.vneig=0;this.vpan=[0,0,0];this.fahrtT=0;this.dauer=o.dauer??2600;this.start=performance.now();this.boden.position.y=u.lauf?-.14:0;this.erst=true;
-    this.unten=[];{const bx=new T.Box3(),gr=new T.Vector3();this.g.updateMatrixWorld(true);this.g.traverse(m=>{if(!m.isMesh)return;bx.setFromObject(m);bx.getSize(gr);if(bx.max.y<this.boden.position.y+.22&&gr.x*gr.z>.12){m.material=m.material.clone();m.material.transparent=true;this.unten.push({m,y:bx.min.y,o:1})}})}
+    this.unten=[];{const bx=new T.Box3(),gr=new T.Vector3();this.g.updateMatrixWorld(true);this.g.traverse(m=>{if(!m.isMesh)return;bx.setFromObject(m);bx.getSize(gr);if(bx.max.y<this.boden.position.y+.22&&gr.x*gr.z>.12){m.material=m.material.clone();m.material.transparent=true;naehe(m.material,this.f.kap,f=>f.replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float k=naehe();reflectedLight.indirectDiffuse*=k;reflectedLight.indirectSpecular*=k;reflectedLight.directDiffuse*=mix(1.,k,.6);reflectedLight.directSpecular*=k;}'));this.unten.push({m,y:bx.min.y,o:1})}})}
     this.linien(u)}
   koerper(k){this.form={...STANDARD,...k};this.f?.koerper(this.form)}
   linien(u){const L=this.lay;if(!L)return;L.replaceChildren();this.marken=u.linien.map(m=>{const e=document.createElement('div');e.className='marke'+(u.haupt.includes(m)?'':' halb');e.textContent=NAMEN[m];const s=document.createElementNS('http://www.w3.org/2000/svg','svg');const li=document.createElementNS('http://www.w3.org/2000/svg','path'),pu=document.createElementNS('http://www.w3.org/2000/svg','circle');pu.setAttribute('r','2.6');s.append(li,pu);s.classList.add('strich');if(!u.haupt.includes(m))s.classList.add('halb');L.append(s,e);return{m,e,s,li,pu,y:null}})}
@@ -58,7 +64,7 @@ export class Buehne{
     if(u.pendel){const w=(q/G);t=.5+.5*Math.sin(w*Math.PI*2);return{t,ph:-1,puls:Math.abs(t-.5)*1.6,n}}
     return{t,ph,puls:t,n}}
   bild(jetzt,dt=1/60){if(!this.f||!this.u)return;const u=this.u,A=this.fest!=null?{t:this.fest,ph:-1,puls:this.fest,n:0}:this.ablauf(dt);const P=this.leben(u.pose(A.t,A.n),A,dt);this.f.pose(P);this.augen(dt);this.f.mesh.updateMatrixWorld();const g=this.f.gelenk;
-    this.setzGeraet(A.t,{H:{L:g.L.H,R:g.R.H}});this.f.uni.puls.value+=((A.puls||0)-this.f.uni.puls.value)*(this.fest!=null?1:1-Math.exp(-dt*11));this.phase=A.ph;
+    this.setzGeraet(A.t,{H:{L:g.L.H,R:g.R.H}});this.f.uni.puls.value+=((A.puls||0)-this.f.uni.puls.value)*(this.fest!=null?1:1-Math.exp(-dt*11));this.phase=A.ph;{const z=this.id=='stand'||u.lauf?0:u.halten?.4:u.pendel||u.wechsel?.3:.72*(A.puls||0),k=this.f.uni.kraft;k.value+=(z-k.value)*(this.fest!=null?1:1-Math.exp(-dt*5))}
     // Kamerafahrt von links nach rechts
     const k=u.kam,fr=this.dauer?glatt(Math.min(1,(jetzt-this.start)/this.dauer)):1;{const n=dt*60;if(!this.haelt){this.dreh+=this.dv*n;this.neig+=this.dn*n}this.dv*=.93**n;this.dn*=.93**n;const e=1-Math.exp(-dt*(this.ruhig?60:14)),h=1-Math.exp(-dt*(this.ruhig?60:7));this.vneig+=(this.neig-this.vneig)*(this.heim?h:this.ruhig?1:1-Math.exp(-dt*30));if(this.heim){this.dreh*=1-h;if(Math.abs(this.dreh)<.05&&Math.abs(this.vneig)<.05){this.dreh=0;this.heim=false}}this.vzoom+=(this.nzoom-this.vzoom)*e;this.still=(this.still??1)+((this.gemeldet?0:1)-(this.still??1))*(1-Math.exp(-dt*3));for(const i of[0,1,2])this.vpan[i]+=(this.pan[i]-this.vpan[i])*e}const schweb=this.ruhig?0:Math.sin((jetzt-this.start)/5200)*4*fr*this.still;
     const az=(k.von[0]+(k.bis[0]-k.von[0])*fr+this.dreh+schweb)*rad,d0=(k.von[2]+(k.bis[2]-k.von[2])*fr)*this.zoom*this.abstand,d=d0/this.vzoom,z0=new T.Vector3(...k.ziel),z=z0.clone();this.sichtH=2*Math.tan(this.cam.fov*rad/2)*d0;this.az=az;z.x+=this.vpan[0];z.y+=this.vpan[1];z.z+=this.vpan[2];
@@ -67,8 +73,10 @@ export class Buehne{
     this.cam.position.set(z.x+sa*ce*d,z.y+se*d,z.z+ca*ce*d);this.cam.up.set(-se*sa,ce,-se*ca);this.cam.lookAt(z);
     // Von unten: Matte und Laufband werden durchsichtig, ein weiches Licht kommt mit
     for(const o of this.unten||[]){const zi=this.cam.position.y<o.y+.03?0:1;o.o+=(zi-o.o)*(this.fest!=null?1:1-Math.exp(-dt*12));o.m.material.opacity=o.o;o.m.visible=o.o>.02}
-    const li=(l,a,h,r)=>{l.position.set(z0.x+Math.sin(az+a*rad)*r,h,z0.z+Math.cos(az+a*rad)*r);l.target.position.copy(z0)};li(this.key,-52,4.3,2.6);li(this.rim,152,2.6,3.4);li(this.fill,60,1.4,3);{const t=Math.max(0,-se);this.fill.intensity=.45+2.3*t;if(t>0)this.fill.position.lerp(this.cam.position,Math.min(1,t*1.6))}
+    const li=(l,a,h,r)=>{l.position.set(z0.x+Math.sin(az+a*rad)*r,h,z0.z+Math.cos(az+a*rad)*r);l.target.position.copy(z0)};li(this.key,-52,4.3,2.6);li(this.rim,152,2.6,3.4);li(this.fill,60,1.4,3);this.schattenfeld(z,d);{const h=this.f.uni.haare.material.uniforms;h.l1.value.copy(this.key.position).sub(z0).normalize();h.c1.value.copy(this.key.color).multiplyScalar(this.key.intensity);h.l2.value.copy(this.rim.position).sub(z0).normalize();h.c2.value.copy(this.rim.color).multiplyScalar(this.rim.intensity);h.bild.value.set(this.c.width,this.c.height)}{const t=Math.max(0,-se);this.fill.intensity=.45+2.3*t;if(t>0)this.fill.position.lerp(this.cam.position,Math.min(1,t*1.6))}
     this.r.render(this.s,this.cam);if(this.marken&&this.lay)this.setzLinien(fr,dt)}
+  // Beim Heranzoomen gehoert der ganze Schatten dem sichtbaren Ausschnitt: feine Kanten statt Treppen
+  schattenfeld(z,d){const k=this.key.shadow,c=k.camera,g=Math.min(1.4,Math.max(.16,Math.tan(this.cam.fov*rad/2)*d*1.45*Math.max(1,this.cam.aspect))),eng=g<1.05,h=eng?g:1.4;if(eng)this.key.target.position.copy(z),this.key.position.add(z).sub(new T.Vector3(...this.u.kam.ziel));if(Math.abs(c.right-h)>.001){c.left=-h;c.right=h;c.top=h*1.04;c.bottom=-h;c.updateProjectionMatrix()}k.radius=2.2*Math.min(1.8,Math.max(1,Math.sqrt(1.35/h)));k.normalBias=.0035*Math.max(.35,h/1.4)}
   setzLinien(fr,dt=1/60){const zieht=1-Math.exp(-dt*7.5);const w=this.w,h=this.h,li=[],re=[];const sicht=fr>.9&&this.linienAn&&Math.abs(this.dv)<.6&&Math.abs(this.dn)<.6&&this.vzoom<1.3;
     for(const m of this.marken){let best=null;for(const s of(this.u.seite?[this.u.seite]:'LR')){const q=this.f.punkt(m.m,s);if(!q)continue;const r=this.cam.position.clone().sub(q.p),fern=r.length(),zu=r.normalize().dot(q.n),wert=zu-fern*2.2+(m.s==s?.15:0);if(!best||wert>best.wert)best={...q,zu,s,wert}}
       if(!best)continue;m.s=best.s;const p=best.p.clone().project(this.cam);m.px=(p.x*.5+.5)*w;m.py=(-p.y*.5+.5)*h;m.ok=best.zu>(this.gemeldet?.02:-.35);(m.px<w*.5?li:re).push(m)}
@@ -84,15 +92,15 @@ export class Buehne{
     if(h.p[1]>.8&&!lauf)P.hips={...h,p:[h.p[0]+.0022*sn(z*.71),h.p[1],h.p[2]+.0026*sn(z*.57+.8)]};
     const c=P.clav,li=v=>[(v?.[0]||0)+a*.9,(v?.[1]||0)];P.clav=c&&!Array.isArray(c)?{L:li(c.L),R:li(c.R)}:li(c);return P}
   // Augen: kleine Blickspruenge, Lidschlag alle paar Sekunden
-  augen(dt){const a=this.au||(this.au={x:0,y:0,zx:0,zy:0,n:1,b:2,bt:9});if(this.fest!=null||this.ruhig){this.f.blick(0,0,this.zu||0);return}
+  augen(dt){this.f.kapselnSetzen();const a=this.au||(this.au={x:0,y:0,zx:0,zy:0,n:1,b:2,bt:9});if(this.fest!=null||this.ruhig){this.f.blick(0,0,this.zu??.15);return}
     a.n-=dt;a.b-=dt;a.bt+=dt;if(a.n<0){a.n=.7+Math.random()*2.4;const w=Math.random()<.3?0:1;a.zx=w*(Math.random()-.5)*.20;a.zy=-.02+w*(Math.random()-.5)*.09;if(Math.random()<.25&&a.b<2)a.b=0}
     const k=1-Math.exp(-dt*38);a.x+=(a.zx-a.x)*k;a.y+=(a.zy-a.y)*k;if(a.b<0){a.b=2.2+Math.random()*3.6;a.bt=0}
-    const t=a.bt,zu=t<.075?ease(t/.075):t<.105?1:t<.26?1-ease((t-.105)/.155):0;this.f.blick(a.x,a.y,Math.max(zu,.01+Math.max(0,-a.y)*.9))}
-  stufe(i){this.st=i;this.schaerfe=[2,1.75,1.5,1.3][i];this.r.setPixelRatio(Math.min(devicePixelRatio||1,this.schaerfe));this.r.setSize(this.w,this.h,false)}
+    const t=a.bt,zu=t<.075?ease(t/.075):t<.105?1:t<.26?1-ease((t-.105)/.155):0;this.f.blick(a.x,a.y,Math.max(zu,.15+Math.max(0,-a.y)*.9))}
+  stufe(i){this.st=i;this.schaerfe=STUFEN[i];this.r.setPixelRatio(Math.min(this.schaerfeFest||devicePixelRatio||1,this.schaerfe));this.r.setSize(this.w,this.h,false)}
   // Misst laufend die echten Bildabstaende und tauscht notfalls Schaerfe gegen fluessige Bewegung
   messen(roh){const m=this.mess||(this.mess={n:0,s:0,lang:0});if(roh>250)return;m.n++;m.s+=roh;if(roh>21)m.lang++;if(m.n<50)return;const schnitt=m.s/m.n,anteil=m.lang/m.n;this.mess=null;this.fps=1000/schnitt;
     if(this.fertigGemessen||performance.now()-this.start<1200)return;
-    if(anteil>.12){if(this.probe&&schnitt>this.probe.vor*.93){this.probe.ohne++;if(this.probe.ohne>1){this.fertigGemessen=true;this.stufe(this.probe.von);return}}else this.probe={von:this.st||0,vor:schnitt,ohne:0};if((this.st||0)<3)this.stufe((this.st||0)+1);else this.fertigGemessen=true}
+    if(anteil>.12){if(this.probe&&schnitt>this.probe.vor*.93){this.probe.ohne++;if(this.probe.ohne>1){this.fertigGemessen=true;this.stufe(this.probe.von);return}}else this.probe={von:this.st||0,vor:schnitt,ohne:0};if((this.st||0)<STUFEN.length-1)this.stufe(Math.min(STUFEN.length-1,(this.st||0)+(schnitt>26?2:1)));else this.fertigGemessen=true}
     else if(this.probe)this.probe=null}
   groesse(w,h,mitteY=.5){this.mitteY=mitteY;if(w!==this.w||h!==this.h||!this.schaerfe){this.w=w;this.h=h;this.stufe(this.st||0);this.marken?.forEach(m=>m.bw=0)}this.cam.aspect=w/h;const a=w/h;this.abstand=a<.62?1.34:a<1?1.12:.86;
     this.cam.setViewOffset(w,h,(this.mitteX||0)*w,(mitteY)*h,w,h);this.cam.updateProjectionMatrix()}
