@@ -19,23 +19,27 @@
     <div class="held-text"><p id="wann"></p><h1 id="titel"></h1><p id="info"></p><p id="moment" hidden></p><button class="haupt" id="los"></button><button id="kurz" hidden></button></div>
   </section>
   <section><h2 id="ueb-titel">Übungen</h2><div class="regal" id="regal"></div></section>
-  <section><h2>Diese Woche</h2><p class="unter" id="woche-info"></p><div class="woche" id="woche"></div></section>
+  <section><h2>Diese Woche</h2><p class="unter" id="woche-info"></p><div class="woche" id="woche"></div><button class="zeile" id="zur-woche"><span><b>Trainierte Muskeln</b><small></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500" class="l"/></svg></button><button class="zeile" id="zum-buch"><span><b>Tagebuch</b><small></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500" class="l"/></svg></button></section>
   <section id="s-schritte"><h2>Dein nächster Schritt</h2><div class="regal" id="schritte"></div></section>
   <section class="eng"><button class="zeile" id="zur-figur"><span><b>Deine Figur</b><small></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500" class="l"/></svg></button></section>
   <section class="eng"><h2>Dein Stand</h2><ul class="liste" id="stand"></ul><p class="leise" id="takt" hidden></p></section>
-  <section class="eng"><details><summary>Daten sichern</summary><p>Deine Werte liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, damit nichts verloren geht.</p><textarea id="b-text" rows="4" aria-label="Sicherung als Text" placeholder="Sicherung hier einfügen, um sie zu laden"></textarea><div class="zwei"><button class="neben" id="b-kopie">Sicherung kopieren</button><button class="neben" id="b-lesen">Eingefügte laden</button></div><p id="b-info" role="status"></p></details></section>
+  <section class="eng"><details id="b-teil"><summary><span>Daten sichern<small id="b-stand"></small></span></summary><p>Deine Werte liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, zum Beispiel in deinen Dateien. Fotos sind nicht dabei, die bleiben in deiner Fotos-App.</p><div class="zwei"><button class="neben" id="b-datei">Als Datei sichern</button><button class="neben" id="b-laden">Datei laden</button></div><input type="file" id="b-wahl" accept=".json,application/json,text/plain" hidden><p id="b-info" role="status"></p><details><summary>Als Text kopieren</summary><textarea id="b-text" rows="4" aria-label="Sicherung als Text" placeholder="Sicherung hier einfügen, um sie zu laden"></textarea><div class="zwei"><button class="neben" id="b-kopie">Text kopieren</button><button class="neben" id="b-lesen">Eingefügten laden</button></div></details></details></section>
 </main>
 <main id="training" hidden>
   <header><button id="zu" class="rund" aria-label="Zur Startseite"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button><nav id="seg" aria-label="Übungen"></nav><button id="beenden" class="klein">Beenden</button></header>
   <section class="blatt">
-    <div class="kopf"><h1 id="u-name"></h1><p id="u-ziel"></p></div>
+    <div class="kopf"><h1 id="u-name"></h1><p id="u-ziel"></p><p id="u-warm" hidden></p></div>
     <div id="tempo" class="tempo"></div>
     <div id="timer" hidden role="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle id="t-ring" cx="22" cy="22" r="18"/></svg><div><small id="t-name"></small><b id="t-zeit"></b></div><button id="t-plus" class="klein">+30 s</button><button id="t-weg" class="klein hell">Weiter</button></div>
     <div id="feld"></div>
-    <p id="u-tipp" class="tipp"></p>
+    <p id="u-notiz" class="tipp eigen" hidden></p><p id="u-tipp" class="tipp"></p><div class="unten"><button class="textknopf" id="u-belegt" hidden></button><button class="textknopf" id="u-verlauf">Verlauf und Notiz</button></div>
   </section>
 </main>
-<main id="figur" hidden>
+<main id="muskeln" class="schau" hidden>
+  <header><button id="m-zu" class="rund" aria-label="Zur Startseite"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button></header>
+  <section class="blatt" id="m-blatt"><div class="m-kopf"><div><h1 id="m-titel"></h1><p class="unter" id="m-info"></p></div><button id="m-vor" class="rund" aria-label="Woche davor"><svg viewBox="0 0 24 24"><path d="M15 5.500L8.500 12 15 18.500" class="l"/></svg></button><button id="m-nach" class="rund" aria-label="Woche danach"><svg viewBox="0 0 24 24"><path d="M9 5.500l6.500 6.500L9 18.500" class="l"/></svg></button></div><div id="m-werte" class="werte"></div><div id="m-liste" class="m-liste"></div><p class="leise">Rot: Wochenziel geschafft. Orange: angefangen. Tippe auf einen Muskel, dann dreht sich die Figur dorthin. Hilft ein Muskel nur mit, zählt der Satz halb.</p></section>
+</main>
+<main id="figur" class="schau" hidden>
   <header><button id="k-zu" class="rund" aria-label="Zur Startseite"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button></header>
   <div id="k-seg" class="segm" role="group" aria-label="Ansicht" hidden><button data-s="anfang" aria-pressed="false" hidden>Anfang</button><button data-s="jetzt" aria-pressed="true">Jetzt</button><button data-s="ziel" aria-pressed="false">Ziel</button></div>
   <section class="blatt" id="k-blatt">
@@ -62,6 +66,7 @@
   <div id="k-vn" class="gross" role="dialog" aria-modal="true" aria-labelledby="n-titel" hidden><header><button id="n-zu" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button><b id="n-titel">Vorher und nachher</b><span></span></header><div class="innen"><div id="n-box" class="vn"><canvas id="n-alt" role="img" aria-label="Vorher"></canvas><canvas id="n-neu" role="img" aria-label="Nachher"></canvas><i></i><span id="n-ta"></span><span id="n-tn"></span></div><div class="regel"><input type="range" id="n-reg" min="0" max="100" value="50" aria-label="Vorher und nachher verschieben"></div><div class="wahl" id="n-ansicht"></div><p class="unter" id="n-text"></p></div></div>
   <div id="k-gross" class="gross" role="dialog" aria-modal="true" aria-labelledby="v-titel" hidden><header><button id="v-zu" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button><b id="v-titel"></b><span></span></header><div class="bildfeld"><canvas id="v-bild" role="img" aria-label="Foto"></canvas><button id="v-vor" class="rund" aria-label="Vorheriges Foto"><svg viewBox="0 0 24 24"><path d="M15 5.500L8.500 12 15 18.500" class="l"/></svg></button><button id="v-nach" class="rund" aria-label="Nächstes Foto"><svg viewBox="0 0 24 24"><path d="M9 5.500l6.500 6.500L9 18.500" class="l"/></svg></button></div><div class="innen"><div id="v-info"></div><button class="haupt" id="v-werten">Jetzt auswerten</button><button class="neben" id="v-weg">Foto löschen</button></div></div>
 </main>
+<div id="tb" class="gross" role="dialog" aria-modal="true" aria-labelledby="tb-titel" hidden><header><button id="tb-zu" class="rund"></button><b id="tb-titel"></b><span></span></header><div class="innen" id="tb-innen"></div></div>
 <main id="fertig" hidden><div class="stapel" id="stapel" aria-hidden="true"></div><h1 id="f-titel"></h1><p id="f-text"></p><p id="f-weg"></p><h2>Besser als letztes Mal</h2><ul class="liste" id="f-neu"></ul><p id="f-morgen"></p><button class="haupt" id="f-ok">Fertig</button></main>
 <script type="module" src="app.js"></script>
 </body>

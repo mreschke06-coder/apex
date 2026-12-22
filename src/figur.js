@@ -147,6 +147,9 @@ class Figur{
     for(const s of 'LR'){const b=s=='L'?6:18,j=r[s];K.push([b+3,j.ua,j.el,.047],[b+5,j.el,j.wr,.036],[b+6,j.hand.wrist,j.hand.grip,.034],[b+8,j.hip,j.kn,.078],[b+9,j.kn,j.an,.050],[b+11,j.an,j.toe,.040])}
     this.kap={value:K.flatMap(k=>[new T.Vector4(0,0,0,k[3]),new T.Vector4()])}}
   kapselnSetzen(){const v=new T.Vector3();this.kapseln.forEach((k,i)=>{for(let n=0;n<2;n++){v.copy(k[1+n]).applyMatrix4(this.D[k[0]]);const w=this.kap.value[i*2+n];w.x=v.x;w.y=v.y;w.z=v.z}})}
+  // Wochenkarte: je Muskel Anteil [rot, orange] von 0 bis 1, beide Seiten gleich
+  karte(k={}){const id=this.meta.muskeln,h=this.uni.heat.value,d=h.image.data,r=new Uint8Array(256),g=new Uint8Array(256);for(const m in k){const i=id.indexOf(m);if(i>0){r[i]=r[i+32]=k[m][0]*255;g[i]=g[i+32]=k[m][1]*255}}
+    for(let i=0;i<this.ids.length;i++){const v=this.ids[i];d[i*4]=r[v];d[i*4+1]=g[v];d[i*4+3]=255}h.needsUpdate=true}
   farben(haupt=[],neben=[],seite){const id=this.meta.muskeln,h=this.uni.heat.value,d=h.image.data,lut=new Uint8Array(256);
     haupt.forEach(m=>{const i=id.indexOf(m);if(seite!='R')lut[i+32]=1;if(seite!='L')lut[i]=1});neben.forEach(m=>{const i=id.indexOf(m);if(seite!='R')lut[i+32]=2;if(seite!='L')lut[i]=2});lut[0]=lut[32]=0;
     for(let i=0;i<this.ids.length;i++){const v=lut[this.ids[i]];d[i*4]=v==1?255:0;d[i*4+1]=v==2?255:0;d[i*4+3]=255}h.needsUpdate=true;

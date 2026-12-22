@@ -7,6 +7,8 @@ const MARKEN=[10,25,50,75,100,150,200,250,300,400,500];
 export const seit=t=>D.ausTag(t).toLocaleDateString('de-DE',{day:'numeric',month:'long',...(t.slice(0,4)==D.tag().slice(0,4)?{}:{year:'numeric'})});
 // Bewegtes Gewicht: Platte zaehlt 5 kg, je Seite zaehlt doppelt
 export const bewegt=ueb=>Object.entries(ueb).reduce((a,[id,s])=>{const p=PLAN[id],f=(p?.art=='platte'?5:p?.art=='kg'?1:0)*(p?.zusatz=='je Seite'?2:1);return a+s.reduce((q,x)=>q+x[0]*x[1]*f,0)},0);
+// Leistung eines Satzes als eine Zahl: Gewicht und Wiederholungen (Epley), sonst Wiederholungen oder Sekunden
+export const wert=(p,s)=>s.reduce((a,x)=>a+(p.art=='platte'||p.art=='kg'?x[0]*(1+x[1]/30):p.extra?x[1]*(1+x[0]/20):x[1]),0)/s.length;
 export const masse=kg=>kg<1000?`${de(Math.round(kg/10)*10)} kg`:`${de(kg/1000,kg<1e5?1:0)} Tonnen`;
 // Vom Anfang bis heute je Uebung: erst Gewicht, sonst Wiederholungen
 export function verbessert(id){const p=PLAN[id],v=D.verlauf(id);if(!v.length||p.art=='lauf')return null;const a=p.stand,b=v.at(-1).s,m=x=>x.reduce((q,y)=>q+y[1],0)/x.length;

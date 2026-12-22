@@ -13,7 +13,13 @@ export const montag=(x=new Date())=>{const m=new Date(x.getFullYear(),x.getMonth
 export const ausTag=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 export function verlauf(id){return d.sitzungen.filter(s=>s.ueb[id]?.length).map(s=>({tag:s.tag,s:s.ueb[id]}))}
 export const letzter=id=>{const v=verlauf(id);return v.length?v[v.length-1].s:PLAN[id].stand};
-export const gewicht=(p,g)=>p.art=='platte'?`Platte ${g}`:p.art=='kg'||p.extra&&g?`${g} kg`:'';
+export const gewicht=(p,g)=>p.art=='platte'?`Platte ${g}`:p.art=='kg'||p.extra&&g&&g!=='0'?`${g} kg`:'';
+// Einheiten bleiben nach Datum sortiert, auch wenn eine spaeter nachgetragen wird
+export function eintragen(s){d.sitzungen.push(s);d.sitzungen.sort((a,b)=>a.tag<b.tag?-1:a.tag>b.tag?1:0);sichern()}
+export function austragen(s){d.sitzungen=d.sitzungen.filter(x=>x!==s);sichern()}
+// Eigene Notiz je Uebung, zum Beispiel die Sitzhoehe
+export const notiz=id=>d.notiz?.[id]||'';
+export function notizSetzen(id,t){t=t.trim().slice(0,300);d.notiz={...d.notiz};if(t)d.notiz[id]=t;else delete d.notiz[id];sichern()}
 export const kurz=(p,s)=>{if(!s?.length)return'';const w=s.map(x=>x[1]),u=p.art=='zeit'?' s':'';return w.every(x=>x==w[0])?`${s.length} × ${w[0]}${u}`:w.join(' · ')+u};
 // Naechster Schritt: erst Wiederholungen voll, dann Gewicht. Bei leichten Platten zuerst mehr Wiederholungen.
 const kleinerSprung=g=>g>=3; // von 2 auf 1 waere gleich die Haelfte
@@ -35,7 +41,8 @@ export function schritt(id){const p=PLAN[id];
   if(p.art!='platte'&&p.art!='kg')return null;const r=runter(id);if(r)return r;const s=letzter(id),g=s[0][0];if(s.length<p.saetze||!s.every(x=>x[0]==g&&x[1]>=p.bis))return null;
   const sprung=1/g,mehr=p.bis+3;if(p.art=='platte'&&sprung>.34&&!s.every(x=>x[1]>=mehr))return{g,w:mehr,text:`${p.saetze} × ${mehr} probieren`,grund:`Platte ${g+1} wäre noch ein großer Sprung.`};
   return{g:g+1,w:p.von,neu:1,text:`${gewicht(p,g+1)} probieren`,grund:`${kurz(p,s)} mit ${gewicht(p,g)} geschafft.`}}
-export function einlesen(t){const n=JSON.parse(t);if(n?.v!=1||!Array.isArray(n.sitzungen)||!n.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s.tag)&&s.ueb&&typeof s.ueb=='object'))throw 0;d={v:1,sitzungen:n.sitzungen,laufend:null,...(figurOk(n.figur)?{figur:n.figur}:{}),...(zielOk(n.zielform)?{zielform:n.zielform}:{}),...(kiloOk(n.kilo)?{kilo:n.kilo}:{}),...(typeof n.essen=='string'?{essen:n.essen.slice(0,3000)}:{}),...(n.essenFest!=null?{essenFest:n.essenFest?1:0}:{}),...(cmOk(n.cm)?{cm:n.cm}:{})};sichern()}
+const notizOk=n=>n&&typeof n=='object'&&!Array.isArray(n)&&Object.entries(n).every(([k,v])=>PLAN[k]&&typeof v=='string'&&v.length<=300);
+export function einlesen(t){const n=JSON.parse(t);if(n?.v!=1||!Array.isArray(n.sitzungen)||!n.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s.tag)&&s.ueb&&typeof s.ueb=='object'))throw 0;d={v:1,sitzungen:n.sitzungen,laufend:null,...(figurOk(n.figur)?{figur:n.figur}:{}),...(zielOk(n.zielform)?{zielform:n.zielform}:{}),...(kiloOk(n.kilo)?{kilo:n.kilo}:{}),...(typeof n.essen=='string'?{essen:n.essen.slice(0,3000)}:{}),...(n.essenFest!=null?{essenFest:n.essenFest?1:0}:{}),...(cmOk(n.cm)?{cm:n.cm}:{}),...(notizOk(n.notiz)?{notiz:n.notiz}:{}),gesichert:tag()};sichern()}
 // Koerperform der 3D-Figur: je Gruppe 0..100 und Koerperfett in Prozent, mit Verlauf je Tag
 const zahl=x=>typeof x=='number'&&x>=0&&x<=100;
 const figurOk=f=>f&&Array.isArray(f)&&f.every(e=>/^\d{4}-\d\d-\d\d$/.test(e.tag)&&e.w&&typeof e.w=='object'&&Object.values(e.w).every(zahl));
