@@ -140,7 +140,8 @@ const KS=koerperSeite({B,D,ruhig,zumStart:()=>start(),zeigeFigur(){figurAn=true;
   bereit.then(()=>{groesse();B.zoom=1.06;B.linienAn=false;B.zeige('stand',{dauer:ruhig?0:2200});B.los()})}});
 
 /* ---------- Ton, Bildschirm wach halten, Sichern ---------- */
-let ac;function ton(auf){try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(auf)ac.resume()}catch{}}
+// 'ambient': der Timer-Ton mischt sich unter laufende Musik und haelt sie nie an
+let ac;function ton(auf){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(auf)ac.resume()}catch{}}
 function piep(n){if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;o.frequency.value=880;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)}}
 let lock;async function wach(){if(!lauf)return;try{lock=await navigator.wakeLock?.request('screen')}catch{}}function wachAus(){try{lock?.release()}catch{}lock=null}
 $('#b-kopie').onclick=async e=>{const t=D.sicherung();$('#b-text').value=t;try{await navigator.clipboard.writeText(t);$('#b-info').textContent='Kopiert. Leg den Text zum Beispiel in deine Notizen.'}catch{$('#b-text').select();$('#b-info').textContent='Bitte den markierten Text kopieren.'}};
