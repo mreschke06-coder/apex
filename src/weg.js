@@ -26,6 +26,8 @@ export function moment(t,{fertig=false,wochen=0,min=45,h=new Date()}={}){const S
   const id=plan.ueb.find(i=>PLAN[i].art!='lauf'),l=D.verlauf(id).at(-1);if(l&&!D.schritt(id))satz.push(`Letztes Mal ${PLAN[id].name}: ${D.kurz(PLAN[id],l.s)}. Schaffst du heute eine mehr?`);
   if(kg>2e4)satz.push(`${masse(kg)} hast du seit dem ${seit(erst)} bewegt. Wie viele legst du heute drauf?`);if(wochen>1)satz.push(`${wochen} Wochen in Folge dabei. Lässt du das jetzt reißen?`);
   return satz.length&&d%2?satz[(d>>1)%satz.length]:allgemein()}
+// Volle Wochen am Stueck bis letzte Woche. Ab sechs lohnt sich eine leichtere, angeboten wird sie nur am Wochenanfang.
+export function leichtDran(){const z={};for(const s of D.daten().sitzungen)(z[D.tag(D.montag(D.ausTag(s.tag)))]??=new Set()).add(s.tag);const m=D.montag();if((z[D.tag(m)]?.size||0)>1)return 0;let n=0;for(;;){m.setDate(m.getDate()-7);if((z[D.tag(m)]?.size||0)<4||D.leicht(m))break;n++}return n>=6?n:0}
 // Nach dem Training: was heute passiert ist
 export function bilanz(s){const S=D.daten().sitzungen,n=S.length,kg=bewegt(s.ueb),r=[];if(kg)r.push(`${masse(kg)} bewegt.`);if(n==1)r.push('Der Anfang ist gemacht.');else if(MARKEN.includes(n))r.push(`Das war deine ${n}. Einheit.`);if(s.kurz)r.push('Die kurze Version zählt genauso.');return r.join(' ')}
 // Vergleich eines Satzes mit dem gleichen Satz vom letzten Mal

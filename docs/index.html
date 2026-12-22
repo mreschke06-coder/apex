@@ -28,7 +28,7 @@
 <main id="training" hidden>
   <header><button id="zu" class="rund" aria-label="Zur Startseite"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button><nav id="seg" aria-label="Übungen"></nav><button id="beenden" class="klein">Beenden</button></header>
   <section class="blatt">
-    <div class="kopf"><h1 id="u-name"></h1><p id="u-ziel"></p><p id="u-warm" hidden></p></div>
+    <div class="kopf"><p id="u-rest"></p><h1 id="u-name"></h1><p id="u-ziel"></p><p id="u-warm" hidden></p></div>
     <div id="tempo" class="tempo"></div>
     <div id="timer" hidden role="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle id="t-ring" cx="22" cy="22" r="18"/></svg><div><small id="t-name"></small><b id="t-zeit"></b></div><button id="t-plus" class="klein">+30 s</button><button id="t-weg" class="klein hell">Weiter</button></div>
     <div id="feld"></div>
@@ -67,7 +67,7 @@
   <div id="k-gross" class="gross" role="dialog" aria-modal="true" aria-labelledby="v-titel" hidden><header><button id="v-zu" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button><b id="v-titel"></b><span></span></header><div class="bildfeld"><canvas id="v-bild" role="img" aria-label="Foto"></canvas><button id="v-vor" class="rund" aria-label="Vorheriges Foto"><svg viewBox="0 0 24 24"><path d="M15 5.500L8.500 12 15 18.500" class="l"/></svg></button><button id="v-nach" class="rund" aria-label="Nächstes Foto"><svg viewBox="0 0 24 24"><path d="M9 5.500l6.500 6.500L9 18.500" class="l"/></svg></button></div><div class="innen"><div id="v-info"></div><button class="haupt" id="v-werten">Jetzt auswerten</button><button class="neben" id="v-weg">Foto löschen</button></div></div>
 </main>
 <div id="tb" class="gross" role="dialog" aria-modal="true" aria-labelledby="tb-titel" hidden><header><button id="tb-zu" class="rund"></button><b id="tb-titel"></b><span></span></header><div class="innen" id="tb-innen"></div></div>
-<main id="fertig" hidden><div class="stapel" id="stapel" aria-hidden="true"></div><h1 id="f-titel"></h1><p id="f-text"></p><p id="f-weg"></p><h2>Besser als letztes Mal</h2><ul class="liste" id="f-neu"></ul><p id="f-morgen"></p><button class="haupt" id="f-ok">Fertig</button></main>
+<main id="fertig" hidden><div class="stapel" id="stapel" aria-hidden="true"></div><h1 id="f-titel"></h1><p id="f-text"></p><p id="f-weg"></p><h2>Besser als letztes Mal</h2><ul class="liste" id="f-neu"></ul><p id="f-morgen"></p><button class="haupt" id="f-ok">Fertig</button><button class="textknopf" id="f-doch" hidden>Doch noch weiter trainieren</button></main>
 <script type="module" src="app.js"></script>
 </body>
 </html>

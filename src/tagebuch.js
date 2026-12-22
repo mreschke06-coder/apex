@@ -10,7 +10,7 @@ export const GRUPPE=[['Brust',['brustUnten','brustOben'],[22,5,1.75],[0,1.34,.05
 const anteil=(id,m)=>UEB[id].haupt.some(x=>m.includes(x))?1:UEB[id].neben.some(x=>m.includes(x))?.5:0;
 // Saetze je Gruppe: Hauptmuskel zaehlt ganz, mithelfender Muskel halb
 export function wochenSaetze(D,mo=D.montag()){const bis=new Date(mo);bis.setDate(bis.getDate()+6);const a=D.tag(mo),b=D.tag(bis),S=D.daten().sitzungen.filter(s=>s.tag>=a&&s.tag<=b);
-  const kraft=[...new Set(Object.values(TAGE).flatMap(t=>t.ueb))].filter(i=>PLAN[i].art!='lauf'),plan=id=>[1,2,3,4,5,6].filter(t=>TAGE[t].ueb.includes(id)).length*PLAN[id].saetze;
+  const kraft=[...new Set(Object.values(TAGE).flatMap(t=>t.ueb))].filter(i=>PLAN[i].art!='lauf'),plan=id=>[1,2,3,4,5,6].filter(t=>TAGE[t].ueb.includes(id)).length*D.saetze(id,mo);
   const g=GRUPPE.map(([n,m])=>({n,m,ist:S.reduce((q,s)=>q+Object.entries(s.ueb).reduce((r,[id,x])=>r+(PLAN[id]&&PLAN[id].art!='lauf'?x.length*anteil(id,m):0),0),0),soll:kraft.reduce((q,id)=>q+plan(id)*anteil(id,m),0)}));
   const min=S.reduce((q,s)=>q+Object.entries(s.ueb).reduce((r,[id,x])=>r+(PLAN[id]?.art=='lauf'?x[0][1]/60:0),0),0);return{S,g,min,sollMin:PLAN.laufen.minuten+PLAN.intervalle.minuten,mo,bis}}
 export const voll=x=>x.ist>=x.soll*.9;
@@ -61,7 +61,7 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
      <details><summary>Training nachtragen</summary><p>Handy vergessen? Wähl den Tag. Eingetragen werden deine letzten Werte, danach kannst du sie anpassen.</p><label class="datum">Tag<input type="date" id="n-tag" max="${heut}" value="${heut}"></label><button class="neben breit" id="n-ok">Eintragen</button><p class="leise" id="n-info" role="status"></p></details>`;
     innen.onclick=e=>{const b=e.target.closest('button[data-i]');if(b){const s=S[+b.dataset.i];an=null;weiter(langTag(s.tag),()=>einheit(s))}
       else if(e.target.closest('#n-ok')){const t=$('#n-tag').value,i=$('#n-info');if(!t||t>heut)return i.textContent='Bitte einen Tag wählen, der nicht in der Zukunft liegt.';const wt=D.ausTag(t).getDay();if(!TAGE[wt])return i.textContent='Am Sonntag steht nichts im Plan. Nimm den Tag, dessen Training du gemacht hast.';
-        let s=D.daten().sitzungen.find(x=>x.tag==t);if(!s){const u=D.ausTag(t).getTime()+18*36e5;s={tag:t,wt,beginn:u,ende:u,nach:1,ueb:Object.fromEntries(TAGE[wt].ueb.map(id=>[id,PLAN[id].art=='lauf'?[[0,PLAN[id].minuten*60]]:D.letzter(id).slice(0,PLAN[id].saetze).map(x=>[...x])]))};D.eintragen(s)}an=null;weiter(langTag(t),()=>einheit(s))}}}
+        let s=D.daten().sitzungen.find(x=>x.tag==t);if(!s){const u=D.ausTag(t).getTime()+18*36e5;s={tag:t,wt,beginn:u,ende:u,nach:1,ueb:Object.fromEntries(TAGE[wt].ueb.map(id=>[id,PLAN[id].art=='lauf'?[[0,PLAN[id].minuten*60]]:D.vorlage(id)]))};D.eintragen(s)}an=null;weiter(langTag(t),()=>einheit(s))}}}
   let an=null; // gewaehlter Satz [Uebung, Nummer]
   function einheit(s){const st=(was,w,e)=>`<div class="stepper"><button data-w="${was}" data-d="-1" aria-label="weniger">${I(MINUS)}</button><div><b>${w}</b><small>${e}</small></div><button data-w="${was}" data-d="1" aria-label="mehr">${I(PLUS)}</button></div>`;
     innen.innerHTML=`<h1>${esc(TAGE[s.wt]?.typ||'Training')}</h1><p class="unter">${esc([dauer(s),W.bewegt(s.ueb)?`${W.masse(W.bewegt(s.ueb))} bewegt`:'',s.nach?'nachgetragen':''].filter(Boolean).join(' · ')||langTag(s.tag))}</p><p class="leise">Tippe auf einen Satz, um ihn zu ändern. Die App rechnet danach mit den neuen Werten weiter.</p>

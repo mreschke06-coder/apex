@@ -16,8 +16,8 @@ class Farben:
         m=K['m']; r=m.copy(); r[1500:]=0; r[:,1300:]=0; ge=0; s.mass=TON/s.alt[r].mean(0)
     def malen(s,K,saat=1):
         W,H,m,P,N,gu,gv,a=[K[k] for k in('W','H','m','P','N','gu','gv','a')]; u0,v0,u1,v1=K['fen']; f=W/((u1-u0)*2048); xx=((np.arange(W)+.5)/W*(u1-u0)+u0)*2048-.5; yy=((np.arange(H)+.5)/H*(v1-v0)+v0)*2048-.5; XX,YY=np.meshgrid(xx.astype(np.float32),yy.astype(np.float32))
-        fein=f>1.5; hol=lambda A:map_coordinates(A,[YY,XX],order=3 if fein else 1,mode='nearest').astype(np.float32); G=lambda q,r:gaussian_filter(q.astype(np.float32),r*f); rg=np.random.default_rng(saat); roh=lambda r:norm(gaussian_filter(rg.standard_normal((H,W)).astype(np.float32),r))
-        X,Y,Z=P[...,0],P[...,1],P[...,2]; aX=np.abs(X); wq=np.abs(YY-1057); kopf=m&(XX>1290)&(YY>360)&(YY<1750); arm,leg,fore=a[...,0],a[...,1],a[...,2]
+        gross=f>1.5; fein=gross and bool((m&(K['a'][...,3]<.5)&(K['a'][...,4]>.5)).any()); hol=lambda A:map_coordinates(A,[YY,XX],order=3 if gross else 1,mode='nearest').astype(np.float32); G=lambda q,r:gaussian_filter(q.astype(np.float32),r*f); rg=np.random.default_rng(saat); roh=lambda r:norm(gaussian_filter(rg.standard_normal((H,W)).astype(np.float32),r))
+        X,Y,Z=P[...,0],P[...,1],P[...,2]; aX=np.abs(X); wq=np.abs(YY-1057); kopf=m&(XX>1290)&(YY>360)&(YY<1750)&(a[...,3]<.5); arm,leg,fore=a[...,0],a[...,1],a[...,2]
         ge=G(((XX>1640)&(wq<235)&(XX<1995))|((XX>1600)&(wq<130)&(XX<1995)),14)[...,None]
         if fein: ge=st(XX,1600,1650)[...,None]*st(wq,262,205)[...,None]+ge*0
         q=np.stack([hol(s.alt[...,k])*(1-ge[...,0])+hol(s.jung[...,k])*ge[...,0] for k in range(3)],-1)

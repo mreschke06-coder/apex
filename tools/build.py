@@ -29,6 +29,10 @@ ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 T0=np.array([[f[0],f[i],f[i+1]] for f in faces for i in range(1,len(f)-1)]); N00=normals(B,T0)
 FW=np.zeros(NB); FN=np.zeros((NB,3))
 WALL=WB_ALL
+# Knoechel und Gelenke der Haende (tools/haende.py)
+import haende as HD
+B=HD.naegel_glaetten(B,T0,WB[:,[12,24]].sum(1)); N00=normals(B,T0)
+B=B+N00*HD.form(B,WB[:,[12,24]].sum(1))[:,None]; N00=normals(B,T0)
 # Hand um den Griff schliessen (tools/griff.py)
 import griff as GF
 fist,hands=GF.greifen(B,W,head,tail,N00)
@@ -57,7 +61,7 @@ F_=np.array(faces);U_=np.array(fuv);P_=B;W_=WB;Q_=VT;Mk=[];FS=[];US=[];UQ=[]
 for k_ in range(3):
     M_,F_=FO.cc(F_,len(P_)); L_,U_=FO.lin(U_,len(Q_)); P_=M_@P_; W_=M_@W_; Q_=L_@Q_; Mk.append(M_); FS.append(F_); US.append(U_); UQ.append(Q_)
 P3,F3,W3=P_,F_,W_; n1,n2=Mk[0].shape[0],Mk[1].shape[0]; F1=FS[0]
-ck=sys.argv[3].replace('.npz','_form_'+hashlib.md5(b''.join(open(hier+'/'+x,'rb').read() for x in('body.py','skulptur.py','form.py','muscles.py'))).hexdigest()[:10]+'.npz'); da_=os.path.exists(ck)
+ck=sys.argv[3].replace('.npz','_form_'+hashlib.md5(b''.join(open(hier+'/'+x,'rb').read() for x in('body.py','skulptur.py','form.py','muscles.py','haende.py'))).hexdigest()[:10]+'.npz'); da_=os.path.exists(ck)
 R_=dict(np.load(ck)) if da_ else SK.formen(P3,F3,W3)
 Pf=P3+R_['N']*R_['fest'][:,None]; Pv=Pf+R_['Ng']*R_['defi'][:,None]; nF=FO.normalen(Pf,F3); nV=FO.normalen(Pv,F3); W1=Mk[0]@WB; fa1=GF.freihalten(Mk[0]@fist,(Mk[0]@WB)[:,[12,24]].sum(1)>.3,hands)-Mk[0]@B; print('modelliert',round(time.time()-t0_,1))
 cov=(B[:,1]<.12)&(B[:,1]>-.06)&(np.abs(B[:,0])<.30)&inS
@@ -84,6 +88,12 @@ def rein(D,J2):
     for _ in range(3): q_=.5*q_+.5*q_[NBR].mean(1)
     return q_
 dM0=rein(VS[:NB]-B,JS); dF0=rein(VF[:NB],JF); print('schlank mm',np.abs(dM0).max(0)*1e3,'fett mm',np.abs(dF0).max(0)*1e3)
+# Haende bekommen in der Koerpertextur einen groesseren, bisher leeren Platz: (x0,y0,x1,y1) alt -> (x,y) neu, in Bildpunkten bei 2048
+HF=700/404; HP=[((1163,1640,1567,2030),(1344,500)),((736,1640,1140,2030),(1344,1190))]
+def uv_hand(U):
+    U=U.copy(); x_,y__=U[:,0]*2048,(1-U[:,1])*2048
+    for (a_,b_,c_,d_),(e_,f_) in HP: i_=(x_>a_)&(x_<c_)&(y__>b_)&(y__<d_); U[i_]=np.stack([(x_[i_]-a_)*HF+e_,2048-((y__[i_]-b_)*HF+f_)],1)/2048
+    return U
 # Teile zusammensetzen
 F1s,U1s=F1[s1],US[0][s1]; uq,inv=np.unique(F1s.ravel()*len(UQ[0])+U1s.ravel(),return_inverse=True); av,bv=uq//len(UQ[0]),uq%len(UQ[0]); Fq=inv.reshape(-1,4)
 VP=list(Pf[av]);VG=list(fa1[av]);VUV=list(UQ[0][bv]);VW=list(W1[av]);PT=[0]*len(av);VN=list(nF[av]);V2=list(nV[av]);RY=list(np.where(np.abs(P3[av,0])<.31,P3[av,1],9.)); T=Fq[:,[0,1,2,0,2,3]].reshape(-1,3).tolist()
@@ -109,7 +119,7 @@ print('verts',len(VP),'tris',len(T)); assert len(VP)<65536
 o=np.argsort(-VW,1)[:,:4]; w=np.take_along_axis(VW,o,1); w/=w.sum(1,keepdims=True); wi=np.round(w*255).astype(int); wi[:,0]+=255-wi.sum(1)
 q=lambda a,s:np.round(np.clip(a/s,-1,1)*32767).astype('<i2')
 def okt(n): n=n/np.abs(n).sum(1,keepdims=True); u=n[:,:2]; f_=(1-np.abs(u[:,::-1]))*np.where(u>=0,1,-1); return q(np.where(n[:,[2]]>=0,u,f_),1.)
-bufs=[np.concatenate([q(VP,1.),q(np.array(RY),1.)[:,None]],1),q(VG,.25),okt(VN),okt(V2),q(DE,.02),q(DM,.08),q(DF,.08),q(BL,.03),q(AN,.03),q(MU_,.03),q(LA_,.03),np.round(VUV*65535).astype('<u2'),T.astype('<u2')]
+bufs=[np.concatenate([q(VP,1.),q(np.array(RY),1.)[:,None]],1),q(VG,.25),okt(VN),okt(V2),q(DE,.02),q(DM,.08),q(DF,.08),q(BL,.03),q(AN,.03),q(MU_,.03),q(LA_,.03),np.round(np.where(PT[:,None]==0,uv_hand(VUV),VUV)*65535).astype('<u2'),T.astype('<u2')]
 bufs=b''.join(x.T.tobytes() if x.ndim>1 else x.tobytes() for x in bufs)+b''.join(x.T.astype(np.uint8).tobytes() for x in(o,wi,np.round(GRP*255)))+PT.tobytes()
 j={n:{} for n in 'LR'}
 for S in 'LR':
@@ -132,12 +142,21 @@ def karten(W_,H_,fen):
     gu,gv=[(d1[:,[k]]*np.cross(e2,nn)+d2[:,[k]]*np.cross(nn,e1))/q2 for k in(0,1)]; g3=np.repeat(np.concatenate([gu,gv],1),3,0); Gk,_=FO.rastern_t(VUV,Ts,g3,np.arange(len(g3)).reshape(-1,3),W_,H_,fen)
     m_=m1&m3; un=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
     return dict(W=W_,H=H_,fen=fen,m=m_,P=A1[...,:3],N=un(A1[...,3:6]),a=A1[...,6:],nh=un(A3[...,:3]),ao=A3[...,3],gu=Gk[...,:3],gv=Gk[...,3:])
-def karte_speichern(K,h,name):
+def karte_bild(K,h):
     m_=K['m']; hf=HT.fuellen(h,m_); u0,v0,u1,v1=K['fen']; du=(np.roll(hf,-1,1)-np.roll(hf,1,1))*.5*K['W']/(u1-u0); dv=-(np.roll(hf,-1,0)-np.roll(hf,1,0))*.5*K['H']/(v1-v0)
     n=K['nh'][m_]-du[m_][:,None]*K['gu'][m_]-dv[m_][:,None]*K['gv'][m_]; n/=np.linalg.norm(n,axis=1,keepdims=True); N_=K['N'][m_]; pr=lambda g:g-N_*(g*N_).sum(1,keepdims=True); a,b=pr(K['gu'][m_]),pr(K['gv'][m_]); k=1/np.maximum(np.maximum(np.linalg.norm(a,axis=1),np.linalg.norm(b,axis=1)),1e-6); a*=k[:,None]; b*=k[:,None]
     nz=(n*N_).sum(1); aa,bb,ab=(a*a).sum(1),(b*b).sum(1),(a*b).sum(1); na,nb=(n*a).sum(1),(n*b).sum(1); de=np.maximum(aa*bb-ab*ab,1e-6); x,y=(na*bb-nb*ab)/de,(nb*aa-na*ab)/de; z=np.maximum(nz,.12); l=np.sqrt(x*x+y*y+z*z); xy=np.zeros((*m_.shape,2),np.float32); xy[m_]=np.clip(np.stack([x/l,y/l],1),-.97,.97)
-    xy=HT.fuellen(xy,m_); ao=np.clip(HT.fuellen(K['ao'],m_),0,1); im=np.concatenate([xy[...,0]*.5+.5,xy[...,1]*.5+.5,ao],0); Image.fromarray(np.round(im*255).astype(np.uint8)).save(OUT+'/'+name,quality=90,method=4)
-def farbe(q_,ao,m_,name,quali): q_=q_*np.clip(ao[...,None],.05,1)**np.array([.30,.55,.62]); q_=HT.fuellen(q_,m_); Image.fromarray(np.round(np.clip(q_,0,1)**(1/2.2)*255).astype(np.uint8)).save(OUT+'/'+name+'.webp',quality=quali,method=4)
+    xy=HT.fuellen(xy,m_); ao=np.clip(HT.fuellen(K['ao'],m_),0,1); return [np.round(x_*255).astype(np.uint8) for x_ in(xy[...,0]*.5+.5,xy[...,1]*.5+.5,ao)]
+def karte_speichern(K,h,name,extra=()):
+    L_=karte_bild(K,h)
+    for (x_,y_),B_ in extra:
+        for k_ in range(3): L_[k_][y_:y_+B_[k_].shape[0],x_:x_+B_[k_].shape[1]]=B_[k_]
+    Image.fromarray(np.concatenate(L_,0)).save(OUT+'/'+name,quality=90,method=4)
+def farbbild(q_,ao,m_): q_=q_*np.clip(ao[...,None],.05,1)**np.array([.30,.55,.62]); q_=HT.fuellen(q_,m_); return np.round(np.clip(q_,0,1)**(1/2.2)*255).astype(np.uint8)
+def farbe(q_,ao,m_,name,quali,extra=()):
+    A_=farbbild(q_,ao,m_)
+    for (x_,y_),B_ in extra: A_[y_:y_+B_.shape[0],x_:x_+B_.shape[1]]=B_
+    Image.fromarray(A_).save(OUT+'/'+name+'.webp',quality=quali,method=4)
 def kopf(K1,q_):
     K,c_,h_=KO.malen(KG,KT,Pf,nV,F3,K1,q_,HT.TON,KD,scan.get()); farbe(c_,K['ao'],K['m'],'kopf',90); karte_speichern(K,h_,'kopfform.webp'); print('kopf gemalt',round(time.time()-t0_,1))
 def anbau():
@@ -188,16 +207,27 @@ for _ in range(1):
 rs=np.random.default_rng(5).standard_normal((2,N,N)).astype(np.float32); n1,n2=[(lambda q:(q-q.mean())/q.std())(gaussian_filter(rs[i],v_)) for i,v_ in enumerate((34,7))]
 Ym=np.zeros((N,N),np.float32); Ym[m]=P[:,1]; SW=np.clip(.40+.20*n1+.10*n2,0,1)*np.clip((Ym-.05)/.25,.25,1)*np.where(Ym>.72,.62,1)
 elb=np.array(j['L']['el']); RU=np.ones((N,N),np.float32); RU[m]=np.where(idm==MU.NAMES.index('unterarm'),np.clip((np.linalg.norm(Pm-elb,axis=1)-.045)/.075,0,1),1); RA*=RU
-Image.fromarray(np.round(np.clip(np.stack([gaussian_filter(RA,1.2),gaussian_filter(FA,.8),gaussian_filter(SW,2)],2),0,1)*255).astype(np.uint8)).resize((1024,1024),Image.LANCZOS).save(OUT+'/faser.webp',quality=80,method=6)
 MA=HT.Farben(sys.argv[4])
 MA.vorbereiten(K1)
-q_,h_=MA.malen(K1,1); h_[m]+=(FA[m]-.5)*RA[m]*.00010; farbe(q_,K1['ao'],m,'haut',88); karte_speichern(K1,h_,'form.webp'); print('koerper gemalt',round(time.time()-t0_,1))
+q_,h_=MA.malen(K1,1); h_[m]+=(FA[m]-.5)*RA[m]*.00010
+def hand(i_):
+    (a_,b_,c_,d_),ort=HP[i_]; w__,h__=int((c_-a_)*HF),int((d_-b_)*HF); K_=karten(w__,h__,(a_/2048,b_/2048,(a_+w__/HF)/2048,(b_+h__/HF)/2048)); qh,hh=MA.malen(K_,7+i_)
+    # Ton am Handgelenk wie im uebrigen Koerper
+    al=np.array([np.array(Image.fromarray(q_[b_:d_,a_:c_,k_]).resize((w__,h__),Image.BICUBIC)) for k_ in range(3)]).transpose(1,2,0); mh=K_['m'].astype(np.float32); g_=lambda x_:gaussian_filter(x_*mh,30)/np.maximum(gaussian_filter(mh,30),1e-3)
+    for k_ in range(3): qh[...,k_]*=g_(al[...,k_])/np.maximum(g_(qh[...,k_]),1e-3)
+    qh,hh,gl=HD.malen(K_,qh,hh); return ort,farbbild(qh,K_['ao'],K_['m']),karte_bild(K_,hh),gl
+HB=[hand(0),hand(1)]; print('haende gemalt',round(time.time()-t0_,1))
+farbe(q_,K1['ao'],m,'haut',88,[(o_,f_) for o_,f_,_,_ in HB]); karte_speichern(K1,h_,'form.webp',[(o_,b_) for o_,_,b_,_ in HB]); print('koerper gemalt',round(time.time()-t0_,1))
+for (a_,b_,c_,d_),(o_,_,_,gl) in zip([q_[0] for q_ in HP],HB):  # Glanz der Haende, Naegel glaenzen am staerksten
+    (e_,f_),(h__,w__)=o_,gl.shape; SW[f_:f_+h__,e_:e_+w__]=np.maximum(np.array(Image.fromarray(SW[b_:d_,a_:c_].astype(np.float32)).resize((w__,h__),Image.BICUBIC))*.8,gl*.95); RA[f_:f_+h__,e_:e_+w__]=0; FA[f_:f_+h__,e_:e_+w__]=.5
+Image.fromarray(np.round(np.clip(np.stack([gaussian_filter(RA,1.2),gaussian_filter(FA,.8),gaussian_filter(SW,2)],2),0,1)*255).astype(np.uint8)).resize((1024,1024),Image.LANCZOS).save(OUT+'/faser.webp',quality=80,method=6)
 np.savez(sys.argv[3].replace('.npz','_haut.npz'),P=K1['P'].astype(np.float32),m=m,q=q_.astype(np.float32)); kopf(K1,q_); anbau()
 meta=json.load(open(OUT+'/figur.json')); meta['anker']=ank; json.dump(meta,open(OUT+'/figur.json','w'),separators=(',',':'))
 ID2=IDM.copy();mk=m.copy()
 for _ in range(6):
     for dy,dx in((0,1),(1,0),(0,-1),(-1,0)):
         r=np.roll(mk,(dy,dx),(0,1));nw=~mk&r; ID2[nw]=np.roll(ID2,(dy,dx),(0,1))[nw]; mk|=nw
+for (a_,b_,c_,d_),(e_,f_) in HP: w__,h__=int((c_-a_)*HF),int((d_-b_)*HF); ID2[f_:f_+h__,e_:e_+w__]=np.array(Image.fromarray(ID2[b_:d_,a_:c_]).resize((w__,h__),Image.NEAREST))
 Image.fromarray(ID2).save(OUT+'/muskeln.png')
 import os; print({f:os.path.getsize(OUT+'/'+f) for f in os.listdir(OUT)})
 print('zeit',round(time.time()-t0_,1))
