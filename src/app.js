@@ -26,7 +26,7 @@ B.ansicht=an=>{$('#ansicht').hidden=!an;if(an)gesteWeg()};$('#ansicht').onclick=
 function geste(){let n=3;try{n=+localStorage.getItem('stetig-kugel')||0}catch{}if(n>2)return;const g=$('#geste');g.hidden=false;setTimeout(()=>g.hidden=true,5600);try{localStorage.setItem('stetig-kugel',n+1)}catch{}}
 function gesteWeg(){$('#geste').hidden=true;try{localStorage.setItem('stetig-kugel',9)}catch{}}
 setInterval(()=>{if(!B.fps||document.hidden)return;const e=$('#takt');e.hidden=false;e.textContent=`3D läuft gerade mit ${Math.round(B.fps)} Bildern pro Sekunde`+(B.fps>24&&B.fps<36?'. Ist der Stromsparmodus an? Er begrenzt auf 30.':'.')},2000);
-function zeige(id){bereit.then(()=>{const p=PLAN[id];groesse();B.zoom*={curls:1.14,hammercurls:1.14,laufen:1.2,intervalle:1.2,...(lauf?{}:{deadbug:1.13})}[id]||1;B.linienAn=!!lauf;B.zeige(id,{tempo:p.tempo||[2,1,3],platte:p.art=='platte'?Math.round(D.letzter(id)[0][0]):undefined,dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
+function zeige(id){bereit.then(()=>{const p=PLAN[id];groesse();B.zoom*={curls:1.14,hammercurls:1.14,laufen:1.2,intervalle:1.2,...(lauf?{}:{deadbug:1.05})}[id]||1;B.linienAn=!!lauf;B.zeige(id,{tempo:p.tempo||[2,1,3],platte:p.art=='platte'?Math.round(D.letzter(id)[0][0]):undefined,dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)B.halt();else{B.los();wach()}});
 
 /* ---------- Start ---------- */

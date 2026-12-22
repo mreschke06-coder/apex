@@ -27,6 +27,7 @@ class Bau{ // kleiner Baukasten
     for(const [y,h2]of[[.05,.07],[1.85,.07]]){const b=new T.Mesh(new RoundedBoxGeometry(.38,h2,.18,2,.012),M.stahl);b.position.y=y;g.add(b)}
     this.g.add(g);return(hub)=>pl.forEach((m,i)=>m.position.y=m.y0+(i<wahl?hub:0))}
 }
+const LIEGT={hips:{p:[0,.066,0],r:[-98.5,0,0]},spine:[0,0,0],wirbel:[6,2.5,-2],neck:[-16.5,0,0]};
 const STEH={p:[0,.942,-.054]},FUSS={p:[.15,.089,.0],pol:[.18,0,1],fuss:[.18,0,1]};
 
 // --- Hebelstation: Brustpresse, Schulterdruecken und Rudern an derselben Maschine
@@ -91,11 +92,12 @@ export const UEB={
   hand:t=>[l(.05,.255,t),l(1.47,1.60,t),l(.555,.135,t)],knoten(t){const h=UEB.facepull.hand(t);return new T.Vector3(0,h[1]+.012,h[2]+Math.sqrt(Math.max(.095-h[0]**2,.002)))},
   pose(t){const h=UEB.facepull.hand(t),k=UEB.facepull.knoten(t);return{hips:{p:[0,.942,-.09],r:[-4,0,0]},spine:[l(2,-6,t),0,0],neck:[0,0,0],clav:[l(2,4,t),l(12,-13,t)],arm:{p:h,bar:UEB.facepull.bar(t),pol:[1,l(-.5,-.12,t),-.15]},bein:{L:{p:[.13,.089,.10],pol:[.15,0,1],fuss:[.12,0,1]},R:{p:[.15,.089,-.20],pol:[.2,0,1],fuss:[.25,0,1]}}}}},
  curls:curl(false),hammercurls:curl(true),
- deadbug:{haupt:['bauch'],neben:['schraege','quadrizeps'],wechsel:1,kam:{von:[38,22,3.3],bis:[112,17,3.35],ziel:[0,.26,-.10]},linien:['bauch','schraege'],bau:matte,
-  pose(t,n=0){const a=n%2,u=t*88*rad,armU=.15,hk=(s)=>{const m=(s==a)?u:0;return{p:[.20,armU+.565*cos(m)+.03*sin(m),-.45-.565*sin(m)],bar:[0,-sin(m),-cos(m)],pol:[1,0,.4],offen:1,hand:[0,cos(m),-sin(m)]}},fu=(s)=>{const m=(s!=a)?t:0;return{p:l3([.11,.55,.42],[.11,.17,.83],m),pol:[0,1,l(-.25,.1,m)],locker:1}};
-   return{hips:{p:[0,.085,0],r:[-90,0,0]},spine:[7,0,0],neck:[8,0,0],arm:{L:hk(0),R:hk(1)},bein:{L:fu(0),R:fu(1)}}}},
+ // Rueckenlage: Gesaess, Schulterblaetter und Hinterkopf liegen auf der Matte, die Lende ist angedrueckt
+ deadbug:{haupt:['bauch'],neben:['schraege','quadrizeps'],wechsel:1,kam:{von:[38,22,3.5],bis:[112,17,3.7],ziel:[0,.26,-.12]},linien:['bauch','schraege'],bau:matte,
+  pose(t,n=0){const a=n%2,u=t*88*rad,armU=.12,hk=(s)=>{const m=(s==a)?u:0;return{p:[.20,armU+.565*cos(m)+.03*sin(m),-.485-.565*sin(m)],bar:[0,-sin(m),-cos(m)],pol:[1,0,.4],offen:1,hand:[0,cos(m),-sin(m)]}},fu=(s)=>{const m=(s!=a)?t:0;return{p:l3([.11,.53,.42],[.11,.15,.83],m),pol:[0,1,l(-.25,.1,m)],locker:1}};
+   return{...LIEGT,arm:{L:hk(0),R:hk(1)},bein:{L:fu(0),R:fu(1)}}}},
  beinheben:{haupt:['bauch'],neben:['quadrizeps','schraege'],kam:{von:[40,20,3.3],bis:[104,14,3.75],ziel:[0,.46,-.02]},linien:['bauch','quadrizeps'],bau:matte,
-  pose(t){const a=l(9,84,t)*rad;return{hips:{p:[0,.085,0],r:[-90+l(0,6,t),0,0]},spine:[l(3,1,t),0,0],neck:[4,0,0],arm:{p:[.275,.055,.03],bar:[-1,0,0],pol:[1,.25,0],offen:1,hand:[.05,0,1]},bein:{p:[.075,.125+.855*sin(a),.853*cos(a)],pol:[.02,cos(a),-sin(a)],locker:1}}}},
+  pose(t){const a=l(9,84,t)*rad;return{...LIEGT,arm:{p:[.275,.050,.0],bar:[-1,0,0],pol:[1,-.3,0],offen:1,hand:[.05,0,1]},bein:{p:[.075,.105+.855*sin(a),.853*cos(a)],pol:[.02,cos(a),-sin(a)],locker:1}}}},
  russiantwist:{haupt:['schraege','bauch'],neben:['quadrizeps','saege'],pendel:1,kam:{von:[-58,12,2.9],bis:[30,12,2.6],ziel:[0,.46,.10]},linien:['schraege','bauch'],
   bau(b){matte(b);const H=new T.Group();b.g.add(H);const k=b.g;b.g=H;b.rohr([0,-.115,0],[0,.115,0],GRIFF,M.hell);for(const s of[1,-1]){b.rohr([0,s*.108,0],[0,s*.140,0],.064,M.polster);b.rohr([0,s*.140,0],[0,s*.152,0],.050,M.polster);b.rohr([0,s*.152,0],[0,s*.170,0],.020,M.hell)}b.g=k;
    return(t,P)=>{H.position.copy(P.H.L).add(P.H.R).multiplyScalar(.5);H.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),P.H.L.clone().sub(P.H.R).normalize())}},

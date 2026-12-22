@@ -170,7 +170,7 @@ class Figur{
   pose(P){const r=this.r,m=r.mid,G=this.gelenk,at=(i,v)=>v.clone().applyMatrix4(this.D[i]);
     const Q0=P.hips.q||eul(...(P.hips.r||[]));this.setz(0,m.hips,V(P.hips.p),Q0);
     const sp=P.spine||[0,0,0],f=[.36,.28,.36];let q=Q0,par=0;
-    [['spine1',1],['spine2',2],['chest',3]].forEach(([n,i],k)=>{const o=at(par,m[n]);q=q.clone().multiply(eul(sp[0]*f[k],sp[1]*f[k],sp[2]*f[k]));this.setz(i,m[n],o,q,i==3&&P.atem?new T.Vector3(1+.010*P.atem,1+.004*P.atem,1+.026*P.atem):EINS);par=i});
+    [['spine1',1],['spine2',2],['chest',3]].forEach(([n,i],k)=>{const o=at(par,m[n]);q=q.clone().multiply(eul(P.wirbel?P.wirbel[k]:sp[0]*f[k],sp[1]*f[k],sp[2]*f[k]));this.setz(i,m[n],o,q,i==3&&P.atem?new T.Vector3(1+.010*P.atem,1+.004*P.atem,1+.026*P.atem):EINS);par=i});
     const Qc=q,nk=P.neck||[0,0,0];const qn=Qc.clone().multiply(eul(nk[0]*.5,nk[1]*.5,nk[2]*.5));this.setz(4,m.neck,at(3,m.neck),qn);this.setz(5,m.head,at(4,m.head),qn.clone().multiply(eul(nk[0]*.5,nk[1]*.5,nk[2]*.5)));
     for(const s of 'LR'){const g=s=='L'?1:-1,b=s=='L'?6:18,j=r[s],M=v=>s=='L'?V(v):new T.Vector3(-v[0],v[1],v[2]);
       // Schulterguertel: [heben, vor, ]
