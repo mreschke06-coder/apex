@@ -1,5 +1,5 @@
 // Alles bleibt auf dem Geraet.
-import {PLAN,TAGE} from './plan.js';
+import {PLAN,TAGE,tagPlan} from './plan.js';
 const K='stetig.v1';let d;
 // STARTWERTE gibt es nur in der privaten Fassung
 const START=typeof STARTWERTE!='undefined'?STARTWERTE:{};
@@ -7,7 +7,7 @@ const leer=()=>({v:1,sitzungen:[],laufend:null});
 // Lesen: erst der normale Stand, bei einem Schaden die Kopie vom letzten Training. Unlesbares wird aufgehoben, nie ueberschrieben.
 const KOPIE='stetig.kopie',ganz=t=>{try{const x=JSON.parse(t);return x?.v==1&&Array.isArray(x.sitzungen)&&x.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s?.tag)&&s.ueb&&typeof s.ueb=='object')?x:null}catch{return null}};
 try{const roh=localStorage.getItem(K);d=ganz(roh);if(!d){if(roh&&roh!='null')localStorage.setItem('stetig.defekt',roh);d=ganz(localStorage.getItem(KOPIE))}}catch{}
-d=d||leer();{const l=d.laufend;if(l&&!(/^\d{4}-\d\d-\d\d$/.test(l.tag)&&TAGE[l.wt]&&l.ueb&&typeof l.ueb=='object'))d.laufend=null}
+d=d||leer();{const l=d.laufend;if(l&&!(/^\d{4}-\d\d-\d\d$/.test(l.tag)&&tagPlan(l.wt,l.ohne)&&l.ueb&&typeof l.ueb=='object'))d.laufend=null}
 export let haelt=true;
 export const daten=()=>d;
 export function sichern(){try{localStorage.setItem(K,JSON.stringify(d));haelt=true}catch{haelt=false}}

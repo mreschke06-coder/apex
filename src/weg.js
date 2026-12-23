@@ -17,7 +17,7 @@ export function verbessert(id){const p=PLAN[id],v=D.verlauf(id);if(!v.length||p.
 // Ein Satz fuer die Startseite: eine Frage als Text oder ein Zitat als [Text, Name]. Koerperwerte stehen dort nie: im Studio schaut mal jemand mit.
 export function moment(plan,{fertig=false,wochen=0,min=45,h=new Date(),ohne=false}={}){const S=D.daten().sitzungen,heut=D.tag(),n=S.length;if(fertig)return'';
   if(!plan){const mo=D.tag(D.montag()),wo=S.filter(s=>s.tag>=mo),k=wo.reduce((a,s)=>a+bewegt(s.ueb),0);return wo.length?`Diese Woche: ${wo.length} ${wo.length==1?'Einheit':'Einheiten'}${k?`, ${masse(k)} bewegt`:''}.`:''}
-  const allgemein=()=>frage({h,min,ohne,lauf:PLAN[plan.ueb[0]].art=='lauf',kraft:plan.ueb.some(i=>PLAN[i].art=='platte')});if(!n)return zitat(h)||allgemein();
+  const allgemein=()=>frage({h,min,ohne,kraft:plan.ueb.some(i=>PLAN[i].art=='platte')});if(!n)return zitat(h)||allgemein();
   const m=MARKEN.indexOf(n+1);if(m>=0)return`Das wird deine ${n+1}. Einheit. ${MARKEN[m+1]?`Machst du die ${MARKEN[m+1]} auch voll?`:'Wie weit gehst du noch?'}`;
   const z=zitat(h);if(z)return z;
   const pause=abstand(S.reduce((a,s)=>s.tag>a?s.tag:a,''),heut);if(pause>=6)return`${pause} Tage Pause. Die kurze Version bringt dich wieder rein. Gehst du heute?`;
