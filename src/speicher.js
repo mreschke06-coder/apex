@@ -46,7 +46,7 @@ export function runter(id,heute=tag()){const p=PLAN[id],alle=verlauf(id),v=alle.
   const gl=v.slice(-4).filter(x=>x.s[0][0]==g),sum=x=>x.s.reduce((a,y)=>a+y[0]*(30+y[1]),0);
   if(v.length>1&&v.slice(-2).every(x=>x.s[0][0]==g&&x.s[0][1]<p.von-(p.von==p.bis?2:0)))return da(zielWdh(p,g,l[0][1],g-1),`Zweimal unter ${p.von} Wdh. mit ${gewicht(p,g)}. Eine Stufe leichter bringt dir gerade mehr.`);
   if(gl.length==4&&v.length>=4&&!l.every(x=>x[1]>=p.bis)&&gl.slice(1).every(x=>sum(x)<=sum(gl[0])))return da(p.bis,`Seit 4 Einheiten kein Fortschritt mit ${gewicht(p,g)}. Einmal leichter und sauber, dann baust du neu auf.`);return null}
-const letzterVoll=id=>verlauf(id).filter(x=>!x.leicht).at(-1)?.s||letzter(id);
+export const letzterVoll=id=>verlauf(id).filter(x=>!x.leicht).at(-1)?.s||letzter(id);
 export function schritt(id){const p=PLAN[id];if(leicht())return null;
   // Bauch mit eigenem Gewicht: alle Saetze voll, dann ein Kilo mehr
   if(p.extra){const s=letzterVoll(id),g=s[0][0];return g&&s.length>=p.saetze&&s.every(x=>x[0]==g&&x[1]>=p.bis)&&verlauf(id).length?{g:g+1,w:Math.max(8,p.bis-3),neu:1,text:`${g+1} kg probieren`,grund:`${kurz(p,s)} mit ${g} kg geschafft.`}:null}

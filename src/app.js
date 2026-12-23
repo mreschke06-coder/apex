@@ -21,7 +21,7 @@ try{B=new Buehne(canvas,'modell/')}catch(e){const nix=()=>{};B={koerper(k){this.
 B.lay=lay;B.ruhig=ruhig;B.form={...STANDARD,...D.figur()};
 bereit=B.lade();
 let figurAn=false;
-function groesse(){const r=halter.getBoundingClientRect();if(!r.width)return;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';const T=!!lauf||figurAn;B.kugel=T;B.griff();B.mitteX=0;B.zoom=T?1.12:1.05;B.rand={oben:T?96:110,unten:r.height*(T?.80:.60)};B.groesse(r.width,r.height,figurAn?.01:T?.045:.10)}
+function groesse(){const r=halter.getBoundingClientRect();if(!r.width)return;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';const T=!!lauf||figurAn;B.kugel=T;B.griff();B.mitteX=0;B.zoom=T?1.12:1.05;let o=T?96:110,u=r.height*(T?.80:.60);B.frei=null;if(T){const m=halter.parentElement,k=m.querySelector('header').getBoundingClientRect(),b=m.querySelector('.blatt').getBoundingClientRect(),y=b.top-r.top;o=k.bottom-r.top+8;const e=y>r.height*.4?Math.min(y,r.height)-(lauf?14:26):r.height*.94;B.frei=[o,e];u=Math.min(u,e-6)}B.rand={oben:o,unten:u};B.groesse(r.width,r.height,figurAn?.01:T?.045:.10)}
 addEventListener('resize',groesse);
 B.ansicht=an=>{$('#ansicht').hidden=!an;if(an)gesteWeg()};$('#ansicht').onclick=()=>B.ansichtZurueck();
 // Kurzer Hinweis, bis die Figur einmal gedreht oder gezoomt wurde
@@ -82,7 +82,7 @@ function uebung(i){lauf.i=i;const id=ids()[i],p=PLAN[id];if(p.art!='lauf'||!lauf
   $('#seg').innerHTML=ids().map((x,k)=>`<button data-i="${k}" class="${k==i?'an':''}${komplett(x)?' ok':''}" aria-label="${esc(PLAN[x].name)}"><i></i></button>`).join('');
   $('#seg').onclick=e=>{const b=e.target.closest('button');if(b)uebung(+b.dataset.i)};
   $('#u-name').textContent=p.name;$('#u-tipp').textContent=p.tipp||'';notiz();$('#u-verlauf').onclick=()=>TB.verlauf(id);
-  $('#u-ziel').textContent=p.art=='lauf'?p.kurz:`${zustand(id).s.length} × ${p.von==p.bis?p.bis:p.von+'–'+p.bis}${p.art=='zeit'?' s':''}${p.zusatz?' '+p.zusatz:''} · ${p.pause<90?p.pause+' s':(p.pause%60?Math.floor(p.pause/60)+':'+String(p.pause%60).padStart(2,'0'):p.pause/60)+' Min'} Pause`;
+  $('#u-ziel').textContent=p.art=='lauf'?p.kurz:`${zustand(id).s.length} × ${stufe(p,id)||(p.von==p.bis?p.bis:p.von+'–'+p.bis)}${p.art=='zeit'?' s':''}${p.zusatz?' '+p.zusatz:''} · ${p.pause<90?p.pause+' s':(p.pause%60?Math.floor(p.pause/60)+':'+String(p.pause%60).padStart(2,'0'):p.pause/60)+' Min'} Pause`;
   const T=p.tempo;$('#tempo').hidden=!T;if(T)$('#tempo').innerHTML=[p.weg,'Halten','Zurück'].map((n,k)=>`<span style="flex:${Math.max(T[k],.9)}"${T[k]?'':' class="null"'}><i></i>${n} ${T[k]} s</span>`).join('');
   rest();male()}
 let phAlt=-2;B.nach=()=>{if(!lauf)return;const p=PLAN[ids()[lauf.i]];if(p.tempo&&B.phase!=phAlt){phAlt=B.phase;[...$('#tempo').children].forEach((e,k)=>e.classList.toggle('an',k==phAlt))}};
@@ -112,6 +112,8 @@ function warm(id,z){const p=PLAN[id],g=z.s[0].g;if(p.art!='platte'||g<5||Object.
 const folge=()=>{const n=ids().length;for(let k=1;k<=n;k++){const j=(lauf.i+k)%n;if(!komplett(ids()[j]))return j}return lauf.i};
 const seg=()=>{[...$('#seg').children].forEach((b,k)=>b.classList.toggle('ok',komplett(ids()[k])));rest()};
 // Wie lange es noch dauert, auf 5 Minuten gerundet
+// Planke und Bauchuebungen steigern sich ueber den Plan hinaus: dann gilt, was zuletzt in jedem Satz geschafft wurde
+const stufe=(p,id)=>{if(p.art!='zeit'&&p.art!='koerper'||!D.verlauf(id).length)return 0;const w=Math.min(...D.letzterVoll(id).map(x=>x[1]));return w>p.bis&&isFinite(w)?w:0};
 const satzZeit=p=>{const T=p.tempo||[2,1,3];return p.art=='zeit'?p.bis:p.bis*(T[0]+T[1]+T[2]+.5)*(p.zusatz=='je Seite'?2:1)};
 function rest(){const u=ids(),n=u.filter(id=>!komplett(id)).length,s=u.reduce((a,id)=>{const p=PLAN[id],z=lauf.ueb[id];if(komplett(id))return a;if(p.art=='lauf')return a+p.minuten*60-(z?.vor||0);const o=z?z.s.filter(x=>!x.ok).length:D.saetze(id);return a+o*(satzZeit(p)+p.pause)+(z?.s.some(x=>x.ok)?0:50)},0);$('#u-rest').textContent=n?`Übung ${lauf.i+1} von ${u.length} · noch ca. ${Math.max(5,Math.round(s/300)*5)} Min`:'Alles geschafft'}
 function geschafft(z,p){fuehl();const x=z.s[z.a],war=x.ok;x.ok=1;x.t=Date.now();const n=z.s.findIndex(s=>!s.ok);if(n>=0)z.a=n;let mehr=0;
