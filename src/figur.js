@@ -1,5 +1,5 @@
 // Figur: Skelett, Greifen, Muskelfarben. Alle Knochen werden direkt als Ruhe->Pose-Matrix gesetzt.
-import * as T from 'three';
+import * as T from 'three';import {Weich,KOR} from './weich.js';
 const V=(a)=>new T.Vector3(...a), X=new T.Vector3(1,0,0), Y=new T.Vector3(0,1,0), Z=new T.Vector3(0,0,1);
 const frame=(x,n)=>{const a=x.clone().normalize(),c=n.clone().addScaledVector(a,-n.dot(a)).normalize(),b=c.clone().cross(a);return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(a,b,c))};
 const between=(x0,n0,x1,n1)=>frame(x1,n1).multiply(frame(x0,n0).invert());
@@ -37,18 +37,18 @@ export async function ladeFigur(r,basis){
   const uni={heat:{value:heat},puls:{value:0},poren:{value:poren()},haut:{value:haut},kopf:{value:kopf},form:{value:packen(r,fo)},kopfform:{value:packen(r,kf)},naht:{value:meta.naht},faser:{value:faser},lidzu:{value:0},kraft:{value:0},mund:{value:new T.Vector3()},falten:{value:new T.Vector2()},kap:{value:[]},kapR:{value:[]},pup:{value:1},augeL:{value:new T.Vector4(...meta.auge[0])},augeR:{value:new T.Vector4(...meta.auge[1])},blickL:{value:new T.Vector2()},blickR:{value:new T.Vector2()},kopfM:{value:new T.Matrix3()}};
   const mat=new T.MeshPhysicalMaterial({color:'#ffffff',roughness:.5,metalness:0,specularIntensity:1,clearcoat:.3,clearcoatRoughness:.30});
   mat.onBeforeCompile=s=>{Object.assign(s.uniforms,uni);
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 teil;uniform float puls;uniform vec2 falten;'+LID+'// Falten der Hose: je Bein so stark, wie der Oberschenkel gehoben ist\nfloat faltig(){return mix(falten.y,falten.x,smoothstep(-.035,.035,position.x));}\nvarying float vTeil;varying float vRy;varying float vDefi;varying vec2 vU;varying vec3 vR;'+NAH).replace('#include <skinning_vertex>','#include <skinning_vertex>\nvNah=nahe(transformed,normalize(objectNormal));').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normal*teil.w*puls;if(teil.x>1.5)lider(transformed);else{transformed+=mu*(.08*faltig());if(teil.x<.5)transformed-=normal*(.009*faltig()*smoothstep(-.158,-.128,teil.y)*smoothstep(.178,.150,teil.y));}vR=position;vTeil=teil.x;vRy=teil.y;vDefi=teil.z*(1.+.22*puls*step(.0004,teil.w));vU=uv;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+(blN*lidzu+anN*kraft+muN*(teil.x>1.5?(position.y>.815?mund.y:mund.x):faltig())+laN*mund.z)*2.);');
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 teil;uniform float puls;uniform vec2 falten;'+LID+'// Falten der Hose: je Bein so stark, wie der Oberschenkel gehoben ist\nfloat faltig(){return mix(falten.y,falten.x,smoothstep(-.035,.035,position.x));}\n'+KOR+'varying float vTeil;varying float vRy;varying float vDefi;varying vec2 vU;varying vec3 vR;'+NAH).replace('#include <skinnormal_vertex>','#include <skinnormal_vertex>\nvec4 korV=vec4(0.);if(wk>-.5&&korP.w>0.){korV=korrig(0);objectNormal+=korR*korrig(1).xyz;}vAuf=korV.w;').replace('#include <skinning_vertex>','#include <skinning_vertex>\ntransformed+=korR*korV.xyz;vNah=nahe(transformed,normalize(objectNormal));').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normal*teil.w*puls;if(teil.x>1.5)lider(transformed);else{transformed+=mu*(.08*faltig());if(teil.x<.5)transformed-=normal*(.009*faltig()*smoothstep(-.158,-.128,teil.y)*smoothstep(.178,.150,teil.y));}vR=position;vTeil=teil.x;vRy=teil.y;vDefi=teil.z*(1.+.22*puls*step(.0004,teil.w));vU=uv;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+(blN*lidzu+anN*kraft+muN*(teil.x>1.5?(position.y>.815?mund.y:mund.x):faltig())+laN*mund.z)*2.);');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-      varying float vNah;varying float vTeil;varying float vRy;varying float vDefi;varying vec2 vU;varying vec3 vR;uniform sampler2D heat;uniform float puls;uniform sampler2D haut;uniform sampler2D kopf;uniform sampler2D form;uniform sampler2D kopfform;uniform float naht;uniform sampler2D faser;uniform sampler2D poren;vec4 hm;float am=0.;float schw;float kb=0.;float hautM=1.;float falte=1.;float gegen=1.;float nase=1.;float schatt=1.;vec3 nGlatt;vec3 kippe=vec3(0.,0.,1.);
+      varying float vNah;varying float vAuf;varying float vTeil;varying float vRy;varying float vDefi;varying vec2 vU;varying vec3 vR;uniform sampler2D heat;uniform float puls;uniform sampler2D haut;uniform sampler2D kopf;uniform sampler2D form;uniform sampler2D kopfform;uniform float naht;uniform sampler2D faser;uniform sampler2D poren;vec4 hm;float am=0.;float schw;float kb=0.;float hautM=1.;float falte=1.;float gegen=1.;float nase=1.;float schatt=1.;vec3 nGlatt;vec3 kippe=vec3(0.,0.,1.);
       const vec3 BRAUN=vec3(.90,.79,.70);
       mat3 rahmen(vec3 e,vec3 N,vec2 u){vec3 q0=dFdx(e),q1=dFdy(e);vec2 s0=dFdx(u),s1=dFdy(u);vec3 a=cross(q1,N),b=cross(N,q0),t=a*s0.x+b*s1.x,c=a*s0.y+b*s1.y;float d=max(dot(t,t),dot(c,c)),k=d==0.?0.:inversesqrt(d);return mat3(t*k,c*k,N);}`)
      .replace('#include <color_fragment>',`float hoehe=vR.y+.31*(vR.z-.03)-naht;kb=step(1.5,vTeil);hautM=1.-step(.5,vTeil)+kb;if(vTeil<.5){if((vRy<.176&&vRy>-.110)||vRy<-.606||(vR.y>.55&&hoehe>.0025))discard;}else if(kb<.5){}else if(hoehe<-.0025)discard;
        vec3 kl;am=smoothstep(.022,.0,abs(hoehe));schw=.45;float d0=clamp(vDefi,0.,1.35);
        if(kb>.5){vec3 f1=texture2D(kopfform,vU).rgb;d0=mix(d0,1.,smoothstep(0.,.05,hoehe));vec2 ka=(f1.rg-.5)*2.*d0;kippe=vec3(ka,sqrt(max(.04,1.-dot(ka,ka))));falte=mix(1.,f1.b,min(1.,.25+.75*d0));kl=texture2D(kopf,vU,2.*smoothstep(.022,.0,hoehe)).rgb*BRAUN;hm=vec4(0.);if(vRy>.01){float d=smoothstep(.02,.30,vRy);kl=mix(kl,vec3(.16,.040,.034),d);kippe=mix(kippe,vec3(0.,0.,1.),d);falte*=1.-.93*smoothstep(.0,.55,vRy);}gegen=mix(1.,mix(.03,1.,smoothstep(.020,.052,abs(vR.x))),smoothstep(.085,.115,vR.z))*smoothstep(.12,.55,falte);nase=1.-.62*smoothstep(.083,.100,vR.z)*smoothstep(.007,.014,abs(vR.x))*smoothstep(.036,.022,abs(vR.x))*smoothstep(.775,.785,vR.y)*smoothstep(.850,.835,vR.y);}
-       else if(vTeil<.5){vec3 f0=texture2D(form,vU).rgb;vec2 ka=(f0.rg-.5)*2.*d0;kippe=vec3(ka,sqrt(max(.04,1.-dot(ka,ka))));falte=mix(1.,f0.b,min(1.,.25+.75*d0));falte*=mix(1.,falte,.55);am=smoothstep(-.050,-.004,hoehe)*step(.55,vR.y);
+       else if(vTeil<.5){vec3 f0=texture2D(form,vU).rgb;vec2 ka=(f0.rg-.5)*2.*d0;kippe=vec3(ka,sqrt(max(.04,1.-dot(ka,ka))));falte=mix(1.,f0.b,min(1.,.25+.75*d0));falte*=mix(1.,falte,.55);falte=vAuf>0.?mix(falte,1.,vAuf*.92):falte*(1.+.45*vAuf);am=smoothstep(-.050,-.004,hoehe)*step(.55,vR.y);
          // Kontakt: direkt ueber dem Bund, unter dem Saum und am Sockenrand kommt kaum Licht hin
          {float bu=mix(.42,1.,smoothstep(.186,.214,vRy)+step(vRy,.1));falte=mix(min(falte,bu),falte*bu,.3);}falte*=mix(.30,1.,smoothstep(-.155,-.232,vRy)+step(-.11,vRy))*mix(.45,1.,smoothstep(-.608,-.592,vRy));
-         kl=texture2D(haut,vU,3.*am).rgb*BRAUN;hm=texture2D(heat,vU);float hl=dot(kl,vec3(.3,.55,.15));float li=clamp(hl*2.2,.45,1.25);vec3 rf=texture2D(faser,vU).rgb;schw=rf.b;li*=.72+.56*rf.g;hm.rg*=smoothstep(.04,.80,rf.r);
+         kl=texture2D(haut,vU,3.*am).rgb*BRAUN;hm=texture2D(heat,vU);hm.rg*=1.-smoothstep(naht-.032,naht-.004,vR.y);float hl=dot(kl,vec3(.3,.55,.15));float li=clamp(hl*2.2,.45,1.25);vec3 rf=texture2D(faser,vU).rgb;schw=rf.b;li*=.72+.56*rf.g;hm.rg*=smoothstep(.04,.80,rf.r);
          kl=mix(kl,vec3(.95,.30,.03)*li,hm.g*.80);kl=mix(kl,vec3(.74,.030,.022)*li,hm.r*.88);}
        else{ // Stoff: feines Gewebe, Bund, Buendchen, Naht, Kordel
          float win=atan(vR.x,vR.z+.02);kl=vec3(.026,.027,.030)*(.88+.12*sin(vR.y*2300.)*sin((vR.x+vR.z)*2300.));
@@ -66,10 +66,10 @@ export async function ladeFigur(r,basis){
   const bones=Array.from({length:30},()=>{const b=new T.Bone();b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b});
   const mesh=new T.SkinnedMesh(geo,mat);
   // Auch der Schatten kennt die Falten der Hose
-  {const m=mesh.customDepthMaterial=new T.MeshDepthMaterial();m.onBeforeCompile=s=>{s.uniforms.falten=uni.falten;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 teil;attribute vec3 mu;uniform vec2 falten;').replace('#include <begin_vertex>','#include <begin_vertex>\nif(teil.x>.5&&teil.x<1.5)transformed+=mu*(.08*mix(falten.y,falten.x,smoothstep(-.035,.035,position.x)));')}}mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;
+  {const m=mesh.customDepthMaterial=new T.MeshDepthMaterial();m.onBeforeCompile=s=>{Object.assign(s.uniforms,{falten:uni.falten,kor:uni.kor,korP:uni.korP,korR:uni.korR});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 teil;attribute vec3 mu;uniform vec2 falten;'+KOR).replace('#include <skinning_vertex>','#include <skinning_vertex>\nvAuf=0.;if(wk>-.5&&korP.w>0.)transformed+=korR*korrig(0).xyz;').replace('#include <begin_vertex>','#include <begin_vertex>\nif(teil.x>.5&&teil.x<1.5)transformed+=mu*(.08*mix(falten.y,falten.x,smoothstep(-.035,.035,position.x)));')}}mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;
   mesh.bindMode='detached';mesh.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4());
   {const z=zubehoer(meta.zubehoer,zb,zt,mesh.skeleton,uni,{n,pt,p0,n0,ix,si,sw,uv,stoff:meta.stoff});mesh.add(...z);uni.haare=z[1]}
-  return new Figur(meta,mesh,uni,ids,{pos,si,sw,nor,uv,pt,ix,te,p0,n0,n1,de,dm,df,gr7,...nah});
+  const fi=new Figur(meta,mesh,uni,ids,{pos,si,sw,nor,uv,pt,ix,te,p0,n0,n1,de,dm,df,gr7,...nah});const we=fi.weich=new Weich(fi);Object.assign(uni,we.uni);geo.setAttribute('wk',new T.BufferAttribute(we.slot,1));return fi;
 }
 // Feine Hautporen als kachelbares Rauschen
 function poren(){const N=256,a=new Float32Array(N*N*3),d=new Uint8Array(N*N*4);let q=11;const z=()=>(q=(q*16807)%2147483647)/2147483647-.5;for(let i=0;i<a.length;i++)a[i]=z();
@@ -174,14 +174,17 @@ class Figur{
     // Woelbung der arbeitenden Muskeln, weich auslaufend (Meter)
     const {zu,z,uv,pt,ix}=this.roh,n=zu.length;let a=new Float32Array(z),c=new Float32Array(z);for(let i=0;i<n;i++){if(pt[i])continue;const x=Math.min(1023,uv[i*2]/65535*1024|0),y=Math.min(1023,uv[i*2+1]/65535*1024|0),q=lut[this.ids[y*1024+x]];a[zu[i]]+=q==1?1:q==2?.42:0;c[zu[i]]++}
     for(let i=0;i<z;i++)a[i]/=c[i]||1;for(let k=0;k<5;k++){const b=new Float32Array(z),m=new Float32Array(z);for(let t=0;t<ix.length;t+=3){const p=zu[ix[t]],q=zu[ix[t+1]],r=zu[ix[t+2]];b[p]+=a[q]+a[r];b[q]+=a[p]+a[r];b[r]+=a[p]+a[q];m[p]+=2;m[q]+=2;m[r]+=2}for(let i=0;i<z;i++)a[i]=m[i]?a[i]*.4+b[i]/m[i]*.6:a[i]}
-    const K=this.mesh.geometry.attributes.teil;for(let i=0;i<n;i++)K.array[i*4+3]=pt[i]?0:a[zu[i]]*.0055;K.needsUpdate=true}
+    const K=this.mesh.geometry.attributes.teil;for(let i=0;i<n;i++){const h=Math.max(0,Math.min(1,(this.meta.naht-.004-this.roh.p0[i*3+1])/.045));K.array[i*4+3]=pt[i]?0:a[zu[i]]*.0055*h*h*(3-2*h)}K.needsUpdate=true} // zum Hals hin auslaufend, sonst klafft die Naht zum Kopf
   // Koerperform: je Gruppe 0..100 (100 = voll austrainiert), kfa in Prozent.
   // Zeichnung faellt zwischen 11 und 17 Prozent steil ab, am Bauch zuerst, wie auf echten Fotos
   koerper(k){const R=this.roh,{pos,nor,p0,n0,n1,de,dm,df,gr7,te,pt,ix,zu,z}=R,n=zu.length,st=GRUPPEN.map(g=>Math.max(0,Math.min(100,k[g]??60))/100),w=st.map(s=>s<.5?1-s:.5-(s-.5)*1.6),kfa=k.kfa??12,fett=Math.max(-.35,Math.min(1.5,(kfa-12)/9)),zeichne=m=>.08+1/(1+Math.exp((kfa-m)/1.7)),zeich=zeichne(13.6),bz=zeichne(12.6)/zeich,bi=GRUPPEN.indexOf('bauch'),mm=.08/32767;
     const fl=P=>{const a=new Float32Array(z*3);for(let t=0;t<ix.length;t+=3){const i=ix[t]*3,j=ix[t+1]*3,l=ix[t+2]*3,ax=P[j]-P[i],ay=P[j+1]-P[i+1],az=P[j+2]-P[i+2],bx=P[l]-P[i],by=P[l+1]-P[i+1],bz=P[l+2]-P[i+2],x=ay*bz-az*by,y=az*bx-ax*bz,c=ax*by-ay*bx;for(const q of[ix[t],ix[t+1],ix[t+2]]){const u=zu[q]*3;a[u]+=x;a[u+1]+=y;a[u+2]+=c}}for(let i=0;i<z;i++){const l=Math.hypot(a[i*3],a[i*3+1],a[i*3+2])||1;a[i*3]/=l;a[i*3+1]/=l;a[i*3+2]/=l}return a};
     const ref=this.ref||(this.ref=fl(p0)),q=new Float32Array(n*3);let d;for(let i=0;i<n;i++){let m=0,s=0,g=0;const b=gr7[i*7+bi]/255;for(let j=0;j<7;j++){const v=gr7[i*7+j]/255;m+=v*w[j];s+=v*st[j];g+=v}d=pt[i]==1?1:g>.02?1+(zeich*(1+(bz-1)*Math.min(1,b/g))*(.62+.38*Math.min(1,s/g*1.25))-1)*Math.min(1,g*1.5):1;te[i*4+2]=d;for(let c=0;c<3;c++)q[i*3+c]=p0[i*3+c]+(m*dm[i*3+c]+fett*df[i*3+c])*mm}
     const neu=fl(q);for(let i=0;i<n;i++){const u=zu[i]*3,d=te[i*4+2],e=pt[i]==1?0:Math.min(1.1,d);let x=[0,0,0],l=0;for(let c=0;c<3;c++){pos[i*3+c]=q[i*3+c]+n0[i*3+c]*de[i]/32767*.02*e;x[c]=n0[i*3+c]*(1-e)+n1[i*3+c]*e+neu[u+c]-ref[u+c];l+=x[c]*x[c]}l=Math.sqrt(l)||1;for(let c=0;c<3;c++)nor[i*3+c]=x[c]/l}
-    const g=this.mesh.geometry.attributes;g.position.needsUpdate=g.normal.needsUpdate=g.teil.needsUpdate=true;this.form=k}
+    // Naht zwischen Kopf und Koerper: gleiche Stelle, gleiche Normale
+    if(!this.paare){const m=new Map(),o=i=>[0,1,2].map(c=>Math.round(p0[i*3+c]*16384)).join();this.paare=[];for(let i=0;i<n;i++)if(pt[i]==0&&Math.abs(p0[i*3+1]-this.meta.naht)<.08)m.set(o(i),i);for(let i=0;i<n;i++)if(pt[i]==2&&m.has(o(i)))this.paare.push(m.get(o(i)),i)}
+    for(let k=0;k<this.paare.length;k+=2){const a=this.paare[k]*3,b=this.paare[k+1]*3,s=[0,1,2].map(c=>nor[a+c]+nor[b+c]),l=Math.hypot(...s)||1;for(let c=0;c<3;c++){pos[b+c]=pos[a+c];nor[a+c]=nor[b+c]=s[c]/l}}
+    const g=this.mesh.geometry.attributes;g.position.needsUpdate=g.normal.needsUpdate=g.teil.needsUpdate=true;this.form=k;this.weich.gueltig=false}
   setz(i,o0,o1,q,g=EINS){this.D[i].compose(o1,q,g).multiply(new T.Matrix4().makeTranslation(-o0.x,-o0.y,-o0.z))}
   pose(P){const r=this.r,m=r.mid,G=this.gelenk,at=(i,v)=>v.clone().applyMatrix4(this.D[i]);
     const Q0=P.hips.q||eul(...(P.hips.r||[]));this.setz(0,m.hips,V(P.hips.p),Q0);
@@ -190,14 +193,20 @@ class Figur{
     const Qc=q,nk=P.neck||[0,0,0];const qn=Qc.clone().multiply(eul(nk[0]*.5,nk[1]*.5,nk[2]*.5));this.setz(4,m.neck,at(3,m.neck),qn);this.setz(5,m.head,at(4,m.head),qn.clone().multiply(eul(nk[0]*.5,nk[1]*.5,nk[2]*.5)));
     for(const s of 'LR'){const g=s=='L'?1:-1,b=s=='L'?6:18,j=r[s],M=v=>s=='L'?V(v):new T.Vector3(-v[0],v[1],v[2]);
       // Schulterguertel: [heben, vor, ]
-      const cl=(P.clav&&(P.clav[s]||P.clav))||[0,0];const Qk=Qc.clone().multiply(eul(0,-(cl[1]||0)*g,(cl[0]||0)*g));this.setz(b,j.clav,at(3,j.clav),Qk);
-      const S=at(b,j.ua),A=P.arm[s]||P.arm.b||P.arm;const own=P.arm[s]&&P.arm[s].welt;const MM=own?V:M;
-      const ziel=MM(A.p),bar=MM(A.bar).normalize(),pol=MM(A.pol);let Qh,W=ziel.clone(),E,hint=A.hand?MM(A.hand):ziel.clone().sub(S);const kn=(A.knick||0)*Math.PI/180;
+      const cl=(P.clav&&(P.clav[s]||P.clav))||[0,0],A=P.arm[s]||P.arm.b||P.arm;const own=P.arm[s]&&P.arm[s].welt;const MM=own?V:M;
+      const bar=MM(A.bar||[0,1,0]).normalize(),pol=MM(A.pol||[0,0,-1]),kn=(A.knick||0)*Math.PI/180;let Qk,S,ziel,Qh,W,E,heb=cl[0]||0;
+      // Zwei Durchgaenge: erst der Arm, dann geht das Schulterblatt mit. Ab etwa 35 Grad hebt sich die Schulter, ganz oben um rund 30 Grad.
+      for(let dg=0;dg<2;dg++){if(dg){const h=E.clone().sub(S).normalize().dot(Y.clone().applyQuaternion(Qc)),w=Math.acos(Math.max(-1,Math.min(1,-h)))*180/Math.PI,x=Math.max(0,(w-35)/145),a=31*x*x*(1.7-.7*x),p=(heb+Math.sqrt(heb*heb+4))/2;heb+=a**3/(a*a+p*p)}
+      Qk=Qc.clone().multiply(eul(0,-(cl[1]||0)*g,heb*g));this.setz(b,j.clav,at(3,j.clav),Qk);S=at(b,j.ua);
+      // Frei schwingender Arm: Winkel zum Brustkorb statt Handziel. vor = Oberarm nach vorn, ab = vom Koerper weg, ein = Unterarm nach innen, beuge = Ellenbogen, dreh = Handflaeche nach unten, kipp = Daumen Richtung Finger
+      if(A.frei){const F=A.frei,c=Math.PI/180,m=(x,y,z)=>new T.Vector3(x*g,y,z).applyQuaternion(Qc),sv=Math.sin(F.vor*c),cv=Math.cos(F.vor*c),sa=Math.sin(F.ab*c),ca=Math.cos(F.ab*c),u=m(sa*cv,-ca*cv,sv),p0=m(-sa*sv,ca*sv,cv),in_=m(-ca,-sa,0),pl=p0.multiplyScalar(Math.cos(F.ein*c)).addScaledVector(in_,Math.sin(F.ein*c)),be=F.beuge*c,f=u.clone().multiplyScalar(Math.cos(be)).addScaledVector(pl,Math.sin(be)),d=u.clone().addScaledVector(f,-u.dot(f)).normalize().negate();
+        d.applyAxisAngle(f,-(F.dreh||0)*c*g);bar.copy(d);pol.copy(pl).negate();E=S.clone().addScaledVector(u,j.la);W=E.clone().addScaledVector(f,j.lb);const fd=f.clone().applyAxisAngle(d,(F.hand||0)*c*g);if(F.kipp){const k=F.kipp*c,x=d.clone();bar.multiplyScalar(Math.cos(k)).addScaledVector(fd,Math.sin(k));fd.multiplyScalar(Math.cos(k)).addScaledVector(x,-Math.sin(k))}Qh=frame(bar,fd).multiply(frame(j.hand.bar,j.hand.dir).invert());ziel=W.clone().add(j.hand.grip.clone().sub(j.hand.wrist).applyQuaternion(Qh));continue}
+      ziel=MM(A.p);if(A.rel)ziel.add(S);W=ziel.clone();let hint=A.hand?MM(A.hand):ziel.clone().sub(S);
       for(let it=0;it<7;it++){const fd=hint.clone().addScaledVector(bar,-hint.dot(bar)).normalize();if(kn)fd.applyAxisAngle(bar,-kn*g);
         // Hand: dir->fd, bar->bar
         Qh=frame(bar,fd).multiply(frame(j.hand.bar,j.hand.dir).invert());
         W=ziel.clone().sub(j.hand.grip.clone().sub(j.hand.wrist).applyQuaternion(Qh));
-        E=this.ik(S,W,j.la,j.lb,pol);if(!A.hand)hint=W.clone().sub(E)}
+        E=this.ik(S,W,j.la,j.lb,pol);if(!A.hand)hint=W.clone().sub(E)}}
       const n=pol.clone().cross(W.clone().sub(S)).normalize();
       const Ro=between(j.el.clone().sub(j.ua),j.nA,E.clone().sub(S),n),Ru=between(j.wr.clone().sub(j.el),j.nA,W.clone().sub(E),n);
       const ax=j.el.clone().sub(j.ua).normalize(),rel=Qk.clone().invert().multiply(Ro),tw=twistOf(rel,ax),sw=rel.clone().multiply(tw.clone().invert());
@@ -205,13 +214,13 @@ class Figur{
       this.setz(b+2,j.ua,S,Qk.clone().multiply(sw).multiply(part(tw,.45)));this.setz(b+3,j.ua,S,Ro);
       const fx=j.wr.clone().sub(j.el).normalize(),th=twistOf(Ru.clone().invert().multiply(Qh),fx);
       this.setz(b+4,j.el,E,Ru.clone().multiply(part(th,.28)));this.setz(b+5,j.el,E,Ru.clone().multiply(part(th,.72)));this.setz(b+6,j.wr,W,Qh);
-      G[s]={S,E,W,H:ziel,Qh};
+      G[s]={S,E,W,H:ziel,Qh,B:bar};
       // Bein
       const L=(P.bein&&(P.bein[s]||P.bein))||{p:[.17,.09,0],pol:[.1,0,1]};const ML=P.bein&&P.bein[s]&&P.bein[s].welt?V:M;const H=at(0,j.hip),F=ML(L.p),pl=ML(L.pol||[.15,0,1]),K=this.ik(H,F,j.lu,j.ll,pl),nl=pl.clone().cross(F.clone().sub(H)).normalize();
       const Rl=between(j.kn.clone().sub(j.hip),j.nL,K.clone().sub(H),nl),Rs=between(j.an.clone().sub(j.kn),j.nL,F.clone().sub(K),nl);
       const rl=Q0.clone().invert().multiply(Rl);this.setz(b+7,j.hip,H,Q0.clone().multiply(part(rl,.72)));this.setz(b+8,j.hip,H,Rl);this.setz(b+9,j.kn,K,Rs);this.setz(b+10,j.kn,K,Rs);{const o=K.clone().sub(H).applyQuaternion(Q0.clone().invert());this.uni.falten.value[s=='L'?'x':'y']=Math.max(0,Math.min(1.15,(Math.atan2(o.z,-o.y)-.12)/1.03))}
       const ft=L.fuss?ML(L.fuss):M([.12,0,1]),up=L.oben?ML(L.oben):Y.clone();const Rf=between(new T.Vector3(.02*g,0,1),Y,ft,up);this.setz(b+11,j.an,F,L.locker?Rs:Rf);
-      this.mesh.morphTargetInfluences[s=='L'?0:1]=A.offen?(A.offen<1?.34:.12):1;G['b'+s]={H,K,F}}
+      this.mesh.morphTargetInfluences[s=='L'?0:1]=A.faust??(A.offen?(A.offen<1?.34:.12):1);G['b'+s]={H,K,F}}
   }
   ik(a,c,la,lb,pol){const d=c.clone().sub(a);let L=d.length();const mx=(la+lb)*.9985,ds=(la+lb)*.014;if(L>mx-ds){const N=mx-ds*Math.exp(-(L-mx+ds)/ds);c.copy(a).addScaledVector(d,N/L);L=N}d.normalize();const x=(la*la-lb*lb+L*L)/(2*L),h=Math.sqrt(Math.max(la*la-x*x,1e-6)),p=pol.clone().addScaledVector(d,-pol.dot(d)).normalize();return a.clone().addScaledVector(d,x).addScaledVector(p,h)}
   gesicht(g){const u=this.uni;u.blickL.value.set(...g.L);u.blickR.value.set(...g.R);u.lidzu.value=g.lid;u.mund.value.set(...g.mund);u.pup.value=g.pup;u.kopfM.value.setFromMatrix4(this.D[5]);u.haare.matrix.copy(this.D[5]);u.haare.matrixWorld.copy(this.D[5])}

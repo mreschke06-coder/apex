@@ -83,7 +83,9 @@ def bake(P,N,arm,leg,fore,hand):
             lo=np.min(pp,0);hi=np.max(pp,0)
             j=np.where(ok&(U>=lo[0])&(U<=hi[0])&(v>=lo[1])&(v<=hi[1]))[0]
             if not len(j): continue
-            uu=U[j];vv=v[j]; d=polyd(uu,vv,pp); m=d>D[j]; j=j[m];uu=uu[m];vv=vv[m]
+            uu=U[j];vv=v[j]; d=polyd(uu,vv,pp)
+            if name=='trizeps': d=d*np.clip((arm[j]-.5)/.35,0,1) # nur auf dem Arm, nicht ueber die Achsel auf den Brustkorb
+            m=d>D[j]; j=j[m];uu=uu[m];vv=vv[m]
             idm[j]=I[name]; D[j]=d[m]
             if fib=='y': f=uu
             elif fib=='x': f=(uu*.6+vv)

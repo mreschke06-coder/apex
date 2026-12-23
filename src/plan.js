@@ -5,6 +5,7 @@ export const PLAN={
  brustpresseEinarm:{name:'Brustpresse einarmig',saetze:2,von:10,bis:10,tempo:[2,0,3],pause:60,art:'platte',stand:S(2,2,10),weg:'Drücken',zusatz:'je Seite',tipp:'Rumpf bleibt gerade, nicht zur Seite mitdrehen.'},
  schulterdruecken:{name:'Schulterdrücken',saetze:2,von:6,bis:10,pause:120,art:'platte',stand:S(2,2,7),weg:'Drücken',tipp:'Bauch fest, nicht ins Hohlkreuz gehen.'},
  trizeps:{name:'Trizeps Pushdown',saetze:3,von:12,bis:12,tempo:[1,0,3],pause:75,art:'platte',stand:S(3,2,12),weg:'Drücken',tipp:'Oberarme bleiben am Körper, unten das Seil auseinanderziehen.'},
+ trizepsKopf:{name:'Trizeps über Kopf',saetze:3,von:12,bis:15,tempo:[1,0,3],pause:75,art:'platte',stand:S(3,1,12),weg:'Strecken',tipp:'Rücken zum Gerät. Oberarme neben die Ohren, nur die Unterarme bewegen sich.'},
  seitheben:{name:'Seitheben am Kabel',saetze:4,von:12,bis:15,tempo:[2,1,3],pause:30,art:'platte',stand:S(4,1,15),weg:'Heben',zusatz:'je Seite',tipp:'Mit dem Ellenbogen führen, höchstens bis Schulterhöhe.'},
  latzug:{name:'Latzug breit',saetze:3,von:8,bis:12,tempo:[1,1,3],pause:120,art:'platte',stand:S(3,8,12),weg:'Ziehen',tipp:'Erst die Schultern nach unten, dann die Ellenbogen ziehen.'},
  rudern:{name:'Reverse-Rücken',saetze:3,von:10,bis:12,tempo:[1,1,3],pause:120,art:'platte',stand:S(3,8,12),weg:'Ziehen',tipp:'Brust bleibt an der Lehne, hinten die Schulterblätter zusammen.'},
@@ -25,7 +26,8 @@ export const TAGE={
  3:{typ:'Core + Cardio',info:'Bauch und lockerer Lauf',ueb:[...core,'laufen']},
  5:{typ:'Pull',info:'Rücken, hintere Schulter, Bizeps',ueb:['latzug','rudern','facepull','hammercurls']},
  6:{typ:'Core + Cardio',info:'Bauch und Intervallsprints',ueb:[...core,'intervalle']}};
-TAGE[4]=TAGE[1];
+// Donnerstag wie Montag, nur der Trizeps wird in der Dehnung trainiert
+TAGE[4]={...TAGE[1],ueb:TAGE[1].ueb.map(u=>u=='trizeps'?'trizepsKopf':u)};
 // Ohne Studio (Ferien, Reise): erst laufen, dann Bauch, damit der Rumpf beim Laufen frisch ist. Nach jedem Lauf ein freier Tag.
 const LAUFTAG={typ:'Laufen + Core',info:'Erst locker laufen, dann Bauch',ueb:['laufen',...core]};
 export const OHNE={1:LAUFTAG,3:LAUFTAG,5:{typ:'Sprints + Core',info:'Sprints mit Gehpausen, dann Bauch',ueb:['intervalle',...core]}};

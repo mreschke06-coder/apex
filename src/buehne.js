@@ -12,7 +12,7 @@ const ease=t=>t*t*(3-2*t), glatt=t=>t<0?0:t>1?1:t*t*t*(t*(6*t-15)+10), rad=Math.
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }','vec3 CustomToneMapping(vec3 color){return mix(ACESFilmicToneMapping(color),AgXToneMapping(color*1.30),.22);}');
 // Wo die Figur ihrer Hand oder dem Gewicht nachschaut
 // Griff, Seil oder Matte dicht am Kopf: hier dreht er ihn kaum
-const ENG=new Set(['facepull','schulterdruecken','latzug','trizeps','deadbug','beinheben','sideplank']);
+const ENG=new Set(['facepull','schulterdruecken','latzug','trizeps','trizepsKopf','deadbug','beinheben','sideplank']);
 const SIEHT={curls:'L',hammercurls:'L',seitheben:'L',russiantwist:'L'};
 const STUFEN=[3,2.6,2.25,2,1.75,1.5,1.3];
 export const PHASEN={brustpresse:['Drücken','Halten','Zurück'],std:['Ziehen','Halten','Zurück']};
@@ -63,7 +63,7 @@ export class Buehne{
     const b=new K.Baukasten();this.b=b;this.setzGeraet=u.bau(b,{platte:o.platte});this.g=b.g;this.s.add(this.g);this.f.farben(u.haupt,u.neben,u.seite);
     this.tempo=o.tempo||[2,1,3];this.uhr=-.8;{const zi={drueck:-20,zieh:-60,core:-42}[u.haupt.some(m=>/brust|schulterV|trizeps/.test(m))?'drueck':u.haupt.some(m=>/lat|trapez|bizeps|schulterH|schulterS/.test(m))?'zieh':'core'],w=(u.kam.bis[0]-zi)*rad;this.s.backgroundRotation.y=this.s.environmentRotation.y=w;this.fl.rotation.z=w;}this.dreh=0;this.dv=this.dn=0;this.heim=false;if(this.nzoom!=1||this.neig||this.gemeldet)this.ansichtZurueck();this.heim=false;this.vzoom=1;this.vneig=0;this.vpan=[0,0,0];this.fahrtT=0;this.dauer=o.dauer??2600;this.start=performance.now();this.boden.position.y=u.lauf?-.14:0;this.erst=true;
     this.unten=[];{const bx=new T.Box3(),gr=new T.Vector3();this.g.updateMatrixWorld(true);this.g.traverse(m=>{if(!m.isMesh)return;bx.setFromObject(m);bx.getSize(gr);if(bx.max.y<this.boden.position.y+.22&&gr.x*gr.z>.12){m.material=m.material.clone();m.material.transparent=true;naehe(m.material,this.f.kap,f=>f.replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float k=naehe();reflectedLight.indirectDiffuse*=k;reflectedLight.indirectSpecular*=k;reflectedLight.directDiffuse*=mix(1.,k,.6);reflectedLight.directSpecular*=k;}'));this.unten.push({m,y:bx.min.y,o:1})}})}
-    this.linien(u)}
+    this.linien(u);this.f.weich.start(id,u,this.fest!=null||!this.dauer||globalThis.__foto)}
   // Stehende Figur mit eigener Muskelkarte und Kamerafahrt von der jetzigen zur neuen Ansicht
   karte(o){if(!this.f)return;if(this.id!='stand')this.zeige('stand',{dauer:0});const von=[o.von[0]+this.dreh,...o.von.slice(1)];this.dreh=this.dv=this.dn=0;if(this.nzoom!=1||this.neig||this.gemeldet)this.ansichtZurueck();this.u={...K.STAND,haupt:o.haupt||[],linien:o.linien||[],kam:{von,bis:o.bis,ziel:o.ziel,ziel0:o.ziel0}};this.passe();this.f.karte(o.karte);this.dauer=o.dauer??1100;this.start=performance.now();this.linien(this.u)}
   koerper(k){this.form={...STANDARD,...k};this.f?.koerper(this.form)}
@@ -74,8 +74,8 @@ export class Buehne{
     let t,ph;if(q<a){t=glatt(q/a);ph=0}else if(q<a+h){t=1;ph=1}else if(q<a+h+z){t=1-glatt((q-a-h)/z);ph=2}else{t=0;ph=-1}
     if(u.pendel){const w=(q/G);t=.5+.5*Math.sin(w*Math.PI*2);return{t,ph:-1,puls:Math.abs(t-.5)*1.6,n}}
     return{t,ph,puls:t,n}}
-  bild(jetzt,dt=1/60){if(!this.f||!this.u)return;const u=this.u,A=this.fest!=null?{t:this.fest,ph:-1,puls:this.fest,n:0}:this.ablauf(dt);const P=this.leben(u.pose(A.t,A.n),A,dt);this.f.pose(P);this.gesichtSetzen(dt,A);this.f.mesh.updateMatrixWorld();const g=this.f.gelenk;
-    this.setzGeraet(A.t,{H:{L:g.L.H,R:g.R.H}});this.f.uni.puls.value+=((A.puls||0)-this.f.uni.puls.value)*(this.fest!=null?1:1-Math.exp(-dt*11));this.phase=A.ph;{const z=this.id=='stand'||u.lauf?0:u.halten?.4:u.pendel||u.wechsel?.3:.72*(A.puls||0),k=this.f.uni.kraft;k.value+=(z-k.value)*(this.fest!=null?1:1-Math.exp(-dt*5))}
+  bild(jetzt,dt=1/60){if(!this.f||!this.u)return;const u=this.u,we=this.f.weich;if(!we.gueltig)we.start(this.id,u,this.fest!=null||globalThis.__foto);if(we.arbeit)we.weiter();const A=this.fest!=null?{t:this.fest,ph:-1,puls:this.fest,n:0}:this.ablauf(dt);const P=this.leben(u.pose(A.t,A.n),A,dt);this.f.pose(P);we.setz(A.t,A.n,dt,this.fest!=null);this.gesichtSetzen(dt,A);this.f.mesh.updateMatrixWorld();const g=this.f.gelenk;
+    this.setzGeraet(A.t,{H:{L:g.L.H,R:g.R.H},B:{L:g.L.B,R:g.R.B}});this.f.uni.puls.value+=((A.puls||0)-this.f.uni.puls.value)*(this.fest!=null?1:1-Math.exp(-dt*11));this.phase=A.ph;{const z=this.id=='stand'||u.lauf?0:u.halten?.4:u.pendel||u.wechsel?.3:.72*(A.puls||0),k=this.f.uni.kraft;k.value+=(z-k.value)*(this.fest!=null?1:1-Math.exp(-dt*5))}
     // Kamerafahrt von links nach rechts
     const k=u.kam,fr=this.dauer?glatt(Math.min(1,(jetzt-this.start)/this.dauer)):1;{const n=dt*60;if(!this.haelt){this.dreh+=this.dv*n;this.neig+=this.dn*n}this.dv*=.93**n;this.dn*=.93**n;const e=1-Math.exp(-dt*(this.ruhig?60:14)),h=1-Math.exp(-dt*(this.ruhig?60:7));this.vneig+=(this.neig-this.vneig)*(this.heim?h:this.ruhig?1:1-Math.exp(-dt*30));if(this.heim){this.dreh*=1-h;if(Math.abs(this.dreh)<.05&&Math.abs(this.vneig)<.05){this.dreh=0;this.heim=false}}this.vzoom+=(this.nzoom-this.vzoom)*e;this.still=(this.still??1)+((this.gemeldet?0:1)-(this.still??1))*(1-Math.exp(-dt*3));for(const i of[0,1,2])this.vpan[i]+=(this.pan[i]-this.vpan[i])*e}const schweb=this.ruhig?0:Math.sin((jetzt-this.start)/5200)*4*fr*this.still;
     const az=(k.von[0]+(k.bis[0]-k.von[0])*fr+this.dreh+schweb)*rad,d0=(k.von[2]+(k.bis[2]-k.von[2])*fr)*this.zoom*this.abstand*(this.passung||1),d=d0/this.vzoom,z0=this.ziel=new T.Vector3(...(k.ziel0||k.ziel)).lerp(new T.Vector3(...k.ziel),fr),z=z0.clone();this.sichtH=2*Math.tan(this.cam.fov*rad/2)*d0;this.az=az;z.x+=this.vpan[0];z.y+=this.vpan[1];z.z+=this.vpan[2];
@@ -115,6 +115,8 @@ export class Buehne{
     this.mitteFest=mitteY;this.passe()}
   // Freier Raum zwischen Knoepfen und Text (frei=[oben,unten] in Punkten): Abstand und Hoehe so waehlen, dass die ganze Bewegung hineinpasst
   passe(){const u=this.u,R=u?.raum,o=this.frei,w=this.w,h=this.h;this.passung=1;this.mitteY=this.mitteFest??0;if(R&&o&&o[1]-o[0]>80){const zy=u.kam.ziel[1],f=h/2/Math.tan(this.cam.fov*rad/2)/(u.kam.bis[2]*this.zoom*this.abstand),pl=o[1]-o[0],P=this.passung=Math.max(.86,(R[0]-R[1])*f/pl,R[2]*f/(w/2-4));this.mitteY=(h/2-o[0]-(pl-(R[0]-R[1])*f/P)/2-(R[0]-zy)*f/P)/h}
+    // Startseite: grosse Ansicht, aber nie breiter als der Bildschirm
+    else if(R&&!o&&h>w)this.passung=Math.max(1,R[2]*h/2/Math.tan(this.cam.fov*rad/2)/(u.kam.bis[2]*this.zoom*this.abstand)/(w/2-4))
     this.cam.setViewOffset(w,h,(this.mitteX||0)*w,this.mitteY*h,w,h);this.cam.updateProjectionMatrix()}
   // Bildtakt: Zeitschritte rasten auf den Takt des Displays ein, damit nichts zittert
   los(){if(this.laeuft)return;this.laeuft=true;const nr=this.nr=(this.nr||0)+1;let v=0,takt=1000/60,rest=0;const f=j=>{if(!this.laeuft||nr!==this.nr)return;const roh=v?j-v:takt;v=j;
