@@ -28,6 +28,8 @@ class Bau{ // kleiner Baukasten
     this.g.add(g);return(hub)=>pl.forEach((m,i)=>m.position.y=m.y0+(i<wahl?hub:0))}
 }
 const LIEGT={hips:{p:[0,.066,0],r:[-98.5,0,0]},spine:[0,0,0],wirbel:[6,2.5,-2],neck:[-16.5,0,0]};
+// Der ruhende Arm haengt locker neben der Hose
+const LOCKER={welt:1,p:[-.272,.826,.016],bar:[-.20,-.10,1],pol:[0,0,-1],offen:.6};
 const STEH={p:[0,.942,-.054]},FUSS={p:[.15,.089,.0],pol:[.18,0,1],fuss:[.18,0,1]};
 
 // --- Hebelstation: Brustpresse, Schulterdruecken und Rudern an derselben Maschine
@@ -73,7 +75,7 @@ export const UEB={
   bau(b,o){const w=turm(b,-1.18,.27,1.20,{...o,dreh:-Math.PI/2}),c=b.rohr(null,null,.005,M.seil),g=b.rohr(null,null,GRIFF,M.griff),a=[b.rohr(null,null,.004,M.hell),b.rohr(null,null,.004,M.hell)];
    return(t,P)=>{const q=P.H.L,A=UEB.seitheben.bar(t),ax=v(A).normalize(),d=w.p.clone().sub(q).setLength(.15).add(q);const e1=q.clone().addScaledVector(ax,.066),e2=q.clone().addScaledVector(ax,-.066);b.leg(g,e1,e2);b.leg(a[0],e1,d);b.leg(a[1],e2,d);b.leg(c,w.p,d);w.hub(.36*t)}},
   bar:t=>l3([.15,.72,.55],[-.12,.10,1],t),
-  pose(t){const w=l(-14,84,t)*rad,S=[.19,1.41,.03],r=.535;return{hips:{p:[0,.942,-.054],r:[1,0,l(1,-2,t)]},spine:[2,0,0],neck:[0,0,0],clav:{L:[l(-3,9,t),2],R:[-4,0]},arm:{L:{welt:1,p:[S[0]+sin(w)*r,S[1]-cos(w)*r,l(.28,.26,t)],bar:UEB.seitheben.bar(t),pol:[l(.8,-.1,t),l(0,-.35,t),-1]},R:{welt:1,p:[-.315,.86,.03],bar:[.1,0,1],pol:[-.35,0,-1],offen:1}},bein:FUSS}}},
+  pose(t){const w=l(-14,84,t)*rad,S=[.19,1.41,.03],r=.535;return{hips:{p:[0,.942,-.054],r:[1,0,l(1,-2,t)]},spine:[2,0,0],neck:[0,0,0],clav:{L:[l(-3,9,t),2],R:[-4,0]},arm:{L:{welt:1,p:[S[0]+sin(w)*r,S[1]-cos(w)*r,l(.28,.26,t)],bar:UEB.seitheben.bar(t),pol:[l(.8,-.1,t),l(0,-.35,t),-1]},R:LOCKER},bein:FUSS}}},
  latzug:{haupt:['latissimus','trapezUnten'],neben:['bizeps','trapezMitte','rotatoren','schulterHinten','unterarm'],kam:{von:[96,6,3.3],bis:[166,9,2.95],ziel:[0,1.12,.05]},linien:['latissimus','trapezUnten','rotatoren','bizeps'],
   bau(b,o){b.box([.36,.075,.36],[0,.435,.02],M.polster,.03);b.box([.08,.40,.08],[0,.22,.04],M.stahl);b.box([.10,.06,1.0],[0,.03,.36],M.stahl);b.box([.6,.06,.1],[0,.03,-.12],M.stahl);
    b.rohr([-.24,.714,.27],[.24,.714,.27],.055,M.polster);b.box([.07,.66,.07],[0,.36,.42],M.stahl);b.box([.07,.07,.2],[0,.67,.36],M.stahl);
@@ -111,15 +113,15 @@ export const UEB={
 };
 // Ruhiger Stand fuer die Ansicht des eigenen Koerpers
 export const STAND={haupt:[],neben:[],halten:1,kam:{von:[-34,5,2.7],bis:[16,5,2.35],ziel:[0,1.29,0]},linien:[],bau:()=>()=>{},
- pose:()=>({hips:{p:[0,.942,-.054],r:[1,0,0]},spine:[-1,0,0],neck:[1,0,0],clav:[-5,-3],arm:{p:[.292,.845,.045],bar:[.18,-.1,1],pol:[.35,0,-1],offen:.62},bein:FUSS})};
+ pose:()=>({hips:{p:[-.014,.938,-.054],r:[1,3,1.6]},spine:[-1,-4,-2.2],neck:[1,1,.6],clav:{L:[-6,-2],R:[-5,-3]},arm:{L:{welt:1,p:[.262,.818,.040],bar:[.22,-.12,1],pol:[-.05,0,-1],offen:.62},R:{welt:1,p:[-.270,.822,.024],bar:[-.20,-.10,1],pol:[.0,0,-1],offen:.55}},bein:{L:{p:[.125,.089,-.005],pol:[.22,0,1],fuss:[.26,0,1]},R:{p:[.100,.089,-.055],pol:[.12,0,1],fuss:[.14,0,1]}}})};
 function matte(b){b.box([.72,.022,2.0],[0,.011,0],M.matte,.01);return()=>{}}
-function curl(hammer){const E=[.246,1.166,-.012],w=t=>l(10,hammer?125:130,t)*rad,d=t=>[l(hammer?.10:.19,.02,t),-cos(w(t)),sin(w(t))],bar=t=>hammer?[0,sin(w(t)),cos(w(t))]:[l(.78,1,t),l(0,.12,t),l(.62,0,t)];
+function curl(hammer){const E=[.246,1.166,-.012],w=t=>l(10,hammer?125:130,t)*rad,d=t=>[l(hammer?.10:.23,.02,hammer?t:t**1.6),-cos(w(t)),sin(w(t))],bar=t=>hammer?[0,sin(w(t)),cos(w(t))]:[l(.78,1,t),l(0,.12,t),l(.62,0,t)];
  const p=t=>{const q=d(t);return[E[0]+q[0]*.335,E[1]+q[1]*.335,E[2]+q[2]*.335]};
  return{haupt:hammer?['brachialis','bizeps']:['bizeps'],neben:hammer?['unterarm']:['brachialis','unterarm'],seite:'L',kam:{von:[-86,6,2.8],bis:[-20,8,2.35],ziel:[.04,1.16,.08]},linien:hammer?['brachialis','bizeps','unterarm']:['bizeps','brachialis','unterarm'],
   bau(b){// Eine Hantel, der andere Arm haengt locker
    const g=new T.Group();b.g.add(g);{const k=b.g;b.g=g;b.rohr([0,-.07,0],[0,.07,0],GRIFF,M.hell);for(const s of[1,-1]){b.rohr([0,s*.065,0],[0,s*.105,0],.058,M.polster);b.rohr([0,s*.105,0],[0,s*.118,0],.047,M.hell)}b.g=k}
    return(t,P)=>{g.position.copy(P.H.L);g.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v(bar(t)).normalize())}},
-  pose:t=>({hips:{p:[0,.942,-.054],r:[1,0,0]},spine:[l(2,-2,t),0,0],neck:[3,0,0],clav:{L:[-4,l(0,-3,t)],R:[-4,0]},arm:{L:{p:p(t),bar:bar(t),pol:l3([.2,-.1,-1],[.10,-1,-.25],1-(1-t)**2)},R:{welt:1,p:[-.315,.86,.03],bar:[.1,0,1],pol:[-.35,0,-1],offen:1}},bein:FUSS})}}
+  pose:t=>({hips:{p:[0,.942,-.054],r:[1,0,0]},spine:[l(2,-2,t),0,0],neck:[3,0,0],clav:{L:[-4,l(0,-3,t)],R:[-4,0]},arm:{L:{p:p(t),bar:bar(t),pol:l3([.2,-.1,-1],[.10,-1,-.25],1-(1-t)**2)},R:LOCKER},bein:FUSS})}}
 // Laufzyklus: Stuetzpunkte (Phase, vor/zurueck, Knoechelhoehe, Fusswinkel) als Summe weicher Wellen
 const welle=(K,j,H=5)=>{const N=64,y=[],n=K.length;for(let i=0;i<N;i++){const u=i/N;let a=n-1;for(let q=0;q<n;q++)if(K[q][0]<=u)a=q;const P=o=>{const q=((a+o)%n+n)%n;return[K[q][0]+Math.floor((a+o)/n),K[q][j]]},[p0,p1,p2,p3]=[P(-1),P(0),P(1),P(2)],h=p2[0]-p1[0],s=(u-p1[0])/h,m1=(p2[1]-p0[1])/(p2[0]-p0[0])*h,m2=(p3[1]-p1[1])/(p3[0]-p1[0])*h,s2=s*s,s3=s2*s;y.push((2*s3-3*s2+1)*p1[1]+(s3-2*s2+s)*m1+(3*s2-2*s3)*p2[1]+(s3-s2)*m2)}
  const A=[];for(let h=0;h<=H;h++){let c=0,d=0;y.forEach((v,i)=>{const w=i/N*h*Math.PI*2;c+=v*cos(w);d+=v*sin(w)});const f=(h?2:1)/N*(h>3?.6:1);A.push([c*f,d*f])}return u=>A.reduce((q,[c,d],h)=>q+c*cos(u*h*Math.PI*2)+d*sin(u*h*Math.PI*2),0)};

@@ -100,7 +100,10 @@ VP=list(Pf[av]);VG=list(fa1[av]);VUV=list(UQ[0][bv]);VW=list(W1[av]);PT=[0]*len(
 dfi=((Pv-Pf)*nF).sum(1); DE=list(dfi[av]); DM=list((Mk[0]@dM0)[av]); DF=list((Mk[0]@dF0)[av]); GRP=list((Mk[0]@GR0)[av]); BL=[np.zeros((len(av),3))];AN=[np.zeros((len(av),3))]
 nskin=len(T); nhaut=len(VP)
 for ST_,k_,Q_,teil_ in((ST1,ks,sh,1),):
-    stf=np.load(ST_); n0=len(VP); sv,sf=stf['v'],stf['f']; sT=np.array([[f[0],f[i],f[i+1]] for f in sf for i in range(1,3)]); sn=normals(sv,sT)
+    stf=np.load(ST_); n0=len(VP); sv,sf=stf['v'],stf['f']; import falten as FA; kr_=np.unique(kq); koe=dict(f=sf,ry=stf['ry'],kv=P9[kr_],kf=np.searchsorted(kr_,kq),kW=(M8@(M9@WB))[kr_],hipL=head('upperleg01.L'),hipR=head('upperleg01.R'))
+    fh_=lambda *x:ST1[:-4]+'_falten_'+hashlib.md5(open(hier+'/falten.py','rb').read()+b''.join(a.tobytes() for a in x)).hexdigest()[:10]+'.npz'
+    f0_=fh_(sv); os.path.exists(f0_) or np.savez(f0_,v=FA.stehen(dict(koe,v=sv,W=np.eye(30)[np.zeros(len(sv),int)]))['sim']); sv=np.load(f0_)['v']
+    sT=np.array([[f[0],f[i],f[i+1]] for f in sf for i in range(1,3)]); sn=normals(sv,sT)
     nn4=[];d4=[]
     for i in range(0,len(sv),800): dd=((sv[i:i+800,None]-Q_[k_][None])**2).sum(2); q_=np.argpartition(dd,4,1)[:,:4]; nn4.append(q_); d4.append(np.take_along_axis(dd,q_,1))
     nn4=np.concatenate(nn4); w4=1/(np.concatenate(d4)+2e-5); w4/=w4.sum(1,keepdims=True); sW=(WB[k_][nn4]*w4[:,:,None]).sum(1); yo=(B[k_][nn4][:,:,1]*w4).sum(1)
@@ -109,11 +112,15 @@ for ST_,k_,Q_,teil_ in((ST1,ks,sh,1),):
         q_=np.zeros_like(sW); np.add.at(q_,ka[:,0],sW[ka[:,1]]); np.add.at(q_,ka[:,1],sW[ka[:,0]]); sW=.4*sW+.6*q_/np.maximum(gr_,1)
     # Hosenbein haengt am Oberschenkel, nicht am Becken
     f_=ss(.06,-.06,stf['ry']); rest_=[c_ for c_ in range(30) if c_ not in(13,14,15,16,17,25,26,27,28,29)]; me_=sW[:,rest_].sum(1)*f_; sW[:,rest_]*=(1-f_)[:,None]; sW[np.arange(len(sv)),np.where(sv[:,0]>0,14,26)]+=me_
+    # Falten beim Sitzen (tools/falten.py): Verschiebung je Stoffpunkt, im Netz unter 'mu' abgelegt (dort sonst nur der Mund)
+    fd_=fh_(sv,sW); os.path.exists(fd_) or np.savez(fd_,d=FA.rechne(dict(koe,v=sv,W=sW),66.,4.)['d'])
+    FALT=np.load(fd_)['d']
     for i in range(len(sv)): VP.append(sv[i]);VG.append(np.zeros(3));VUV.append(np.zeros(2));VW.append(sW[i]);PT.append(teil_);VN.append(sn[i]);V2.append(sn[i]);RY.append(stf['ry'][i])
-    iu,iF=SC.innen(sv,sf,stf['ry'],len(sv)); VP.extend(sv[iu]-sn[iu]*.0022);VG.extend(np.zeros((len(iu),3)));VUV.extend(np.zeros((len(iu),2)));VW.extend(sW[iu]);PT.extend([teil_]*len(iu));VN.extend(-sn[iu]);V2.extend(-sn[iu]);RY.extend(stf['ry'][iu]); w4=np.concatenate([w4,w4[iu]]);nn4=np.concatenate([nn4,nn4[iu]]); sT=np.concatenate([sT,iF[:,[0,1,2]],iF[:,[0,2,3]]]); sv=np.concatenate([sv,sv[iu]])
+    iu,iF=SC.innen(sv,sf,np.full(len(sv),-1.),len(sv)); # Innenseite ueberall, sonst schaut man an Bund und Hosenbein hindurch
+    VP.extend(sv[iu]-sn[iu]*.0022);VG.extend(np.zeros((len(iu),3)));VUV.extend(np.zeros((len(iu),2)));VW.extend(sW[iu]);PT.extend([teil_]*len(iu));VN.extend(-sn[iu]);V2.extend(-sn[iu]);RY.extend(stf['ry'][iu]); w4=np.concatenate([w4,w4[iu]]);nn4=np.concatenate([nn4,nn4[iu]]); sT=np.concatenate([sT,iF[:,[0,1,2]],iF[:,[0,2,3]]]); sv=np.concatenate([sv,sv[iu]]); FALT=np.concatenate([FALT,FALT[iu]])
     T.extend((sT+n0).tolist()); DE.extend(np.zeros(len(sv))); DM.extend((dM0[k_][nn4]*w4[:,:,None]).sum(1)); DF.extend((dF0[k_][nn4]*w4[:,:,None]).sum(1)); GRP.extend((GR0[k_][nn4]*w4[:,:,None]).sum(1)); BL.append(np.zeros((len(sv),3)));AN.append(np.zeros((len(sv),3)))
 KD=sys.argv[6]; import multiprocessing as mp_; pool=mp_.get_context('fork').Pool(1); scan=pool.apply_async(KO.scanhaut,(KD,HT.TON)); KG=KO.geometrie(KD,Pf,nV,dfi,F3,W1,Mk[0]@B,Mk[0]@dM0,Mk[0]@dF0,Mk[0]@GR0); KT=KO.teil(KG); n0=len(VP); nk=len(KT['P']); nstoff=len(T)
-VP.extend(KT['P']);VG.extend(np.zeros((nk,3)));VUV.extend(KT['UV']);VW.extend(KT['W']);PT.extend([2]*nk);VN.extend(KT['N']);V2.extend(KT['N']);RY.extend(KT['RY']);T.extend((KT['T']+n0).tolist());DE.extend(KT['DE']);DM.extend(KT['DM']);DF.extend(KT['DF']);GRP.extend(KT['GR']);BL.append(KT['BL']);AN.append(KT['AN']); BL=np.concatenate(BL);AN=np.concatenate(AN);MU_,LA_=[np.concatenate([np.zeros((n0,3)),KT[q_]]) for q_ in('MU','LA')]; print('kopf',nk,len(KT['T']),round(time.time()-t0_,1))
+VP.extend(KT['P']);VG.extend(np.zeros((nk,3)));VUV.extend(KT['UV']);VW.extend(KT['W']);PT.extend([2]*nk);VN.extend(KT['N']);V2.extend(KT['N']);RY.extend(KT['RY']);T.extend((KT['T']+n0).tolist());DE.extend(KT['DE']);DM.extend(KT['DM']);DF.extend(KT['DF']);GRP.extend(KT['GR']);BL.append(KT['BL']);AN.append(KT['AN']); BL=np.concatenate(BL);AN=np.concatenate(AN);MU_,LA_=[np.concatenate([np.zeros((n0,3)),KT[q_]]) for q_ in('MU','LA')]; MU_[n0-len(FALT):n0]=FALT*(.03/.08); print('kopf',nk,len(KT['T']),round(time.time()-t0_,1))
 VP=np.array(VP);VG=np.array(VG);VUV=np.array(VUV);VW=np.array(VW);PT=np.array(PT,np.uint8);T=np.array(T,np.int64);VN=np.array(VN);V2=np.array(V2);DE=np.array(DE);DM=np.array(DM);DF=np.array(DF);GRP=np.clip(np.array(GRP),0,1)
 print('verts',len(VP),'tris',len(T)); assert len(VP)<65536
 o=np.argsort(-VW,1)[:,:4]; w=np.take_along_axis(VW,o,1); w/=w.sum(1,keepdims=True); wi=np.round(w*255).astype(int); wi[:,0]+=255-wi.sum(1)
