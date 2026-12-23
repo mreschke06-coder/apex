@@ -16,7 +16,9 @@ const dauer=(t,u=plan(t).ueb)=>Math.round(u.reduce((s,id)=>{const p=PLAN[id];if(
 
 /* ---------- Buehne ---------- */
 const canvas=$('#buehne'),lay=$('#linien'),halter=$('#halter');let B,bereit;
-B=new Buehne(canvas,'modell/');B.lay=lay;B.ruhig=ruhig;B.form={...STANDARD,...D.figur()};
+// Stellt das Geraet gerade kein 3D bereit, laeuft alles andere normal weiter: Bilder statt Animation
+try{B=new Buehne(canvas,'modell/')}catch(e){const nix=()=>{};B={koerper(k){this.form={...STANDARD,...k}},lade:()=>Promise.reject(e)};for(const k of['griff','groesse','los','halt','zeige','karte','ansichtZurueck'])B[k]=nix}
+B.lay=lay;B.ruhig=ruhig;B.form={...STANDARD,...D.figur()};
 bereit=B.lade();
 let figurAn=false;
 function groesse(){const r=halter.getBoundingClientRect();if(!r.width)return;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';const T=!!lauf||figurAn;B.kugel=T;B.griff();B.mitteX=0;B.zoom=T?1.12:1.05;B.rand={oben:T?96:110,unten:r.height*(T?.80:.60)};B.groesse(r.width,r.height,figurAn?.01:T?.045:.10)}
@@ -26,7 +28,7 @@ B.ansicht=an=>{$('#ansicht').hidden=!an;if(an)gesteWeg()};$('#ansicht').onclick=
 function geste(){let n=3;try{n=+localStorage.getItem('stetig-kugel')||0}catch{}if(n>2)return;const g=$('#geste');g.hidden=false;setTimeout(()=>g.hidden=true,5600);try{localStorage.setItem('stetig-kugel',n+1)}catch{}}
 function gesteWeg(){$('#geste').hidden=true;try{localStorage.setItem('stetig-kugel',9)}catch{}}
 setInterval(()=>{if(!B.fps||document.hidden)return;const e=$('#takt');e.hidden=false;e.textContent=`3D läuft gerade mit ${Math.round(B.fps)} Bildern pro Sekunde`+(B.fps>24&&B.fps<36?'. Ist der Stromsparmodus an? Er begrenzt auf 30.':'.')},2000);
-function zeige(id){bereit.then(()=>{const p=PLAN[id];groesse();B.zoom*={curls:1.14,hammercurls:1.14,laufen:1.2,intervalle:1.2,...(lauf?{}:{deadbug:1.05})}[id]||1;B.linienAn=!!lauf;B.zeige(id,{tempo:p.tempo||[2,1,3],platte:p.art=='platte'?Math.round(D.letzter(id)[0][0]):undefined,dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
+function zeige(id){document.documentElement.style.setProperty('--vorab',`url(bilder/${id}.webp)`);bereit.then(()=>{const p=PLAN[id];groesse();B.zoom*={curls:1.14,hammercurls:1.14,laufen:1.2,intervalle:1.2,...(lauf?{}:{deadbug:1.05})}[id]||1;B.linienAn=!!lauf;B.zeige(id,{tempo:p.tempo||[2,1,3],platte:p.art=='platte'?Math.round(D.letzter(id)[0][0]):undefined,dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)B.halt();else{B.los();wach();if(B.verloren)setTimeout(retten,4000)}});
 canvas.addEventListener('webglcontextlost',()=>setTimeout(retten,6000));
 // Kommt die Grafik nicht von selbst zurueck, einmal neu laden. Ein laufendes Training geht danach weiter.
@@ -198,4 +200,6 @@ globalThis.__stetig={B,D,start,TB};
 start();
 // Hat das iPhone die App mitten im Training geschlossen, geht es genau dort weiter
 {const l=D.daten().laufend;if(l&&!l.zu&&Date.now()-zuletzt(l)<36e5){const p=l.pause;training(l.wt,l.i,l.kurz);const r=p?(p.ende-Date.now())/1000:0;if(r>1){timer(r,'Pause',null);uhr.ges=Math.max(p.ges,r);zeit()}}}
-bereit.catch(()=>document.body.classList.add('ohne3d'));
+bereit.catch(()=>{document.body.classList.add('ohne3d');const t=$('#takt');t.hidden=false;t.textContent='3D geht gerade nicht, darum siehst du Bilder. Alles andere läuft normal.';
+  // Bei der naechsten Rueckkehr einmal neu versuchen
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;try{if(sessionStorage.getItem('apex.o3'))return;sessionStorage.setItem('apex.o3',1);location.reload()}catch{}})});

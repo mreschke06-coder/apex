@@ -1,10 +1,13 @@
 // Alles bleibt auf dem Geraet.
-import {PLAN} from './plan.js';
+import {PLAN,TAGE} from './plan.js';
 const K='stetig.v1';let d;
 // STARTWERTE gibt es nur in der privaten Fassung
 const START=typeof STARTWERTE!='undefined'?STARTWERTE:{};
 const leer=()=>({v:1,sitzungen:[],laufend:null});
-try{d=JSON.parse(localStorage.getItem(K))||leer()}catch{d=leer()}
+// Lesen: erst der normale Stand, bei einem Schaden die Kopie vom letzten Training. Unlesbares wird aufgehoben, nie ueberschrieben.
+const KOPIE='stetig.kopie',ganz=t=>{try{const x=JSON.parse(t);return x?.v==1&&Array.isArray(x.sitzungen)&&x.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s?.tag)&&s.ueb&&typeof s.ueb=='object')?x:null}catch{return null}};
+try{const roh=localStorage.getItem(K);d=ganz(roh);if(!d){if(roh&&roh!='null')localStorage.setItem('stetig.defekt',roh);d=ganz(localStorage.getItem(KOPIE))}}catch{}
+d=d||leer();{const l=d.laufend;if(l&&!(/^\d{4}-\d\d-\d\d$/.test(l.tag)&&TAGE[l.wt]&&l.ueb&&typeof l.ueb=='object'))d.laufend=null}
 export let haelt=true;
 export const daten=()=>d;
 export function sichern(){try{localStorage.setItem(K,JSON.stringify(d));haelt=true}catch{haelt=false}}
@@ -21,7 +24,7 @@ export const saetze=(id,mo)=>Math.max(1,PLAN[id].saetze-(leicht(mo)?1:0));
 export function vorlage(id,n=PLAN[id].saetze){const s=letzter(id).slice(0,n);while(s.length<n)s.push(s.at(-1));return s.map(x=>[...x])}
 export const gewicht=(p,g)=>p.art=='platte'?`Platte ${g}`:p.art=='kg'||p.extra&&g&&g!=='0'?`${g} kg`:'';
 // Einheiten bleiben nach Datum sortiert, auch wenn eine spaeter nachgetragen wird
-export function eintragen(s){d.sitzungen.push(s);d.sitzungen.sort((a,b)=>a.tag<b.tag?-1:a.tag>b.tag?1:0);sichern()}
+export function eintragen(s){d.sitzungen.push(s);d.sitzungen.sort((a,b)=>a.tag<b.tag?-1:a.tag>b.tag?1:0);sichern();try{localStorage.setItem(KOPIE,JSON.stringify({...d,laufend:null}))}catch{}}
 export function austragen(s){d.sitzungen=d.sitzungen.filter(x=>x!==s);sichern()}
 // Eigene Notiz je Uebung, zum Beispiel die Sitzhoehe
 export const notiz=id=>d.notiz?.[id]||'';
