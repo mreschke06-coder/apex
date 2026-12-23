@@ -8,7 +8,7 @@ export const PLAN={
  seitheben:{name:'Seitheben am Kabel',saetze:4,von:12,bis:15,tempo:[2,1,3],pause:30,art:'platte',stand:S(4,1,15),weg:'Heben',zusatz:'je Seite',tipp:'Mit dem Ellenbogen führen, höchstens bis Schulterhöhe.'},
  latzug:{name:'Latzug breit',saetze:3,von:8,bis:12,tempo:[1,1,3],pause:120,art:'platte',stand:S(3,8,12),weg:'Ziehen',tipp:'Erst die Schultern nach unten, dann die Ellenbogen ziehen.'},
  rudern:{name:'Reverse-Rücken',saetze:3,von:10,bis:12,tempo:[1,1,3],pause:120,art:'platte',stand:S(3,8,12),weg:'Ziehen',tipp:'Brust bleibt an der Lehne, hinten die Schulterblätter zusammen.'},
- facepull:{name:'Face Pull',saetze:3,von:12,bis:15,tempo:[1,1,3],pause:75,art:'platte',stand:S(3,3,15),weg:'Ziehen',tipp:'Zum Gesicht ziehen, Hände am Ende neben die Ohren.'},
+ facepull:{name:'Face Pull',saetze:3,von:12,bis:15,tempo:[1,1,3],pause:75,art:'platte',stand:S(3,3,15),weg:'Ziehen',tipp:'Zurücklehnen, zur Stirn ziehen, Hände am Ende neben die Ohren.'},
  curls:{name:'Bizeps Curls',saetze:2,von:10,bis:12,tempo:[2,1,3],pause:30,art:'kg',stand:S(2,9,12),weg:'Heben',zusatz:'je Seite',tipp:'Eine Hantel: erst der schwächere Arm, dann gleich viele mit dem anderen. Kein Schwung.'},
  hammercurls:{name:'Hammer Curls',saetze:2,von:10,bis:12,tempo:[2,1,3],pause:30,art:'kg',stand:S(2,10,10),weg:'Heben',zusatz:'je Seite',tipp:'Eine Hantel: erst der schwächere Arm, dann der andere. Daumen zeigt nach oben, Handgelenk gerade.'},
  deadbug:{name:'Dead Bug',saetze:3,von:12,bis:12,pause:30,art:'koerper',stand:S(3,0,12),tipp:'Unterer Rücken bleibt die ganze Zeit am Boden.'},
