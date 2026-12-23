@@ -15,6 +15,15 @@ export const tag=(x=new Date())=>`${x.getFullYear()}-${String(x.getMonth()+1).pa
 export const montag=(x=new Date())=>{const m=new Date(x.getFullYear(),x.getMonth(),x.getDate());m.setDate(m.getDate()-(m.getDay()+6)%7);return m};
 export const ausTag=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 export function verlauf(id){return d.sitzungen.filter(s=>s.ueb[id]?.length).map(s=>({tag:s.tag,s:s.ueb[id],...(s.leicht?{leicht:1}:{})}))}
+// Der Lauf waechst mit den eingetragenen Laeufen, nicht mit dem Kalender: erst laenger, dann schneller.
+// Je Woche mit einem Lauf 3 Min mehr als der laengste der letzten 30 Tage. Ab der siebten Woche wird das Ende zuegig. Nach 30 Tagen ohne Lauf geht es vorn los.
+export function laufPlan(t=tag()){const mo=montag(ausTag(t)),vor=n=>{const x=new Date(mo);x.setDate(x.getDate()-n);return tag(x)},alle=verlauf('laufen').filter(x=>x.tag<tag(mo)&&x.s[0][1]>=600);
+  let kette=[];for(const x of alle){const l=kette.at(-1);if(l&&ausTag(x.tag)-ausTag(l.tag)>31*864e5)kette=[];kette.push(x)}if(kette.length&&kette.at(-1).tag<vor(30))kette=[];
+  const w=new Set(kette.map(x=>tag(montag(ausTag(x.tag))))).size,lang=Math.max(0,...kette.filter(x=>x.tag>=vor(30)).map(x=>Math.round(x.s[0][1]/60))),ziel=w<10?40:w<11?42:45,min=Math.min(ziel,Math.max(25,lang?lang+3:0));
+  return{woche:w+1,min,zuegig:w<6||min<38?0:w<8?10:w<10?20:min-10}}
+// Sprints: nach der Pause mit 6 Runden anfangen, alle drei Wochen eine mehr
+export const sprintPlan=(t=tag())=>{const mo=tag(montag(ausTag(t)));return Math.min(8,6+Math.floor(new Set(verlauf('intervalle').filter(x=>x.tag<mo).map(x=>tag(montag(ausTag(x.tag))))).size/3))};
+export function laufStellen(t){const l=laufPlan(t);PLAN.laufen.minuten=l.min;PLAN.laufen.zuegig=l.zuegig;PLAN.intervalle.runden=sprintPlan(t)}
 export const letzter=id=>{const v=verlauf(id);return v.length?v[v.length-1].s:PLAN[id].stand};
 // Leichte Woche: gleiches Gewicht, je Uebung ein Satz weniger. Fuer den Fortschritt zaehlt sie nicht mit.
 export const leicht=(mo=montag())=>(d.leicht||[]).includes(tag(mo));

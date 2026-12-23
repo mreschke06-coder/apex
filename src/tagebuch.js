@@ -15,7 +15,7 @@ export const wochenPlan=(D,mo=D.montag())=>[1,2,3,4,5,6].map(t=>{const x=new Dat
 export function wochenSaetze(D,mo=D.montag()){const bis=new Date(mo);bis.setDate(bis.getDate()+6);const a=D.tag(mo),b=D.tag(bis),S=D.daten().sitzungen.filter(s=>s.tag>=a&&s.tag<=b);
   const kraft=[...new Set(Object.values(TAGE).flatMap(t=>t.ueb))].filter(i=>PLAN[i].art!='lauf'),tage=wochenPlan(D,mo),plan=id=>tage.filter(t=>t.ueb.includes(id)).length*D.saetze(id,mo);
   const g=GRUPPE.map(([n,m])=>({n,m,ist:S.reduce((q,s)=>q+Object.entries(s.ueb).reduce((r,[id,x])=>r+(PLAN[id]&&PLAN[id].art!='lauf'?x.length*anteil(id,m):0),0),0),soll:kraft.reduce((q,id)=>q+plan(id)*anteil(id,m),0)})).filter(x=>x.soll||x.ist);
-  const min=S.reduce((q,s)=>q+Object.entries(s.ueb).reduce((r,[id,x])=>r+(PLAN[id]?.art=='lauf'?x[0][1]/60:0),0),0);return{S,g,min,soll:tage.length,sollMin:tage.flatMap(t=>t.ueb).reduce((q,id)=>q+(PLAN[id].minuten||0),0),mo,bis}}
+  const min=S.reduce((q,s)=>q+Object.entries(s.ueb).reduce((r,[id,x])=>r+(PLAN[id]?.art=='lauf'?x[0][1]/60:0),0),0);return{S,g,min,soll:tage.length,sollMin:tage.flatMap(t=>t.ueb).reduce((q,id)=>q+(id=='laufen'?D.laufPlan(a).min:PLAN[id].minuten||0),0),mo,bis}}
 export const voll=x=>x.ist>=x.soll*.9;
 // Farben fuer die Figur: rot = Wochenziel geschafft, orange = angefangen
 export const farbkarte=w=>Object.fromEntries(w.g.flatMap(x=>x.ist?x.m.map(m=>[m,voll(x)?[1,0]:[0,.55+.45*Math.min(1,x.ist/x.soll)]]):[]));
@@ -44,7 +44,7 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
      ${q.length?`<h2>Einheiten</h2><ul class="liste" id="v-liste">${q.slice().reverse().map(x=>`<li><span>${esc(kurzTag(x.tag))}</span><b>${esc(text(p,x.s))}</b></li>`).join('')}</ul>`:''}`;
     $('#n-feld').oninput=e=>D.notizSetzen(id,e.target.value);if(q.length>1)kurve($('#kurve'),q,x=>text(p,x.s))}
   // Laeufe: wie weit in der vorgesehenen Zeit. Ohne Strecke zeigt die Kurve den Puls.
-  function laufVerlauf(id){const p=PLAN[id],v=D.verlauf(id).map(x=>({tag:x.tag,s:x.s,x:x.s[0]})),km=v.filter(x=>x.x[2]),pu=v.filter(x=>x.x[0]),mitKm=km.length>1,min=p.minuten,z1=x=>x.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+  function laufVerlauf(id){const p=PLAN[id],v=D.verlauf(id).map(x=>({tag:x.tag,s:x.s,x:x.s[0]})),km=v.filter(x=>x.x[2]),pu=v.filter(x=>x.x[0]),mitKm=km.length>1,min=id=='laufen'?40:43,z1=x=>x.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
     const q=mitKm?km.map(x=>({...x,p:Math.round(x.x[2]/x.x[1]*min*600)/10})):pu.map(x=>({...x,p:x.x[0]})),best=km.reduce((a,b)=>!a||b.x[2]>a.x[2]?b:a,null),l=v.at(-1);
     innen.innerHTML=`<img class="tb-bild" src="bilder/${id}.webp" alt="" width="640" height="400"><h1>${esc(p.name)}</h1>
      ${l?`<div class="werte">${best?`<div><b>${z1(best.x[2])}&nbsp;km</b><small>Weitester Lauf, ${esc(W.seit(best.tag))}</small></div>`:''}<div><b>${v.length}</b><small>${v.length==1?'Lauf':'Läufe'} seit dem ${esc(W.seit(v[0].tag))}</small></div></div>`:''}
@@ -89,7 +89,7 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
      <details><summary>Training nachtragen</summary><p>Handy vergessen? Wähl den Tag. Eingetragen werden deine letzten Werte, danach kannst du sie anpassen.</p><label class="datum">Tag<input type="date" id="n-tag" max="${heut}" value="${heut}"></label><button class="neben breit" id="n-ok">Eintragen</button><p class="leise" id="n-info" role="status"></p></details>`;
     innen.onclick=e=>{const b=e.target.closest('button[data-i]');if(b){const s=S[+b.dataset.i];an=null;weiter(langTag(s.tag),()=>einheit(s))}
       else if(e.target.closest('#n-ok')){const t=$('#n-tag').value,i=$('#n-info');if(!t||t>heut)return i.textContent='Bitte einen Tag wählen, der nicht in der Zukunft liegt.';const wt=D.ausTag(t).getDay();if(!tagPlan(wt,D.ohne(t)))return i.textContent=`Am ${TAGNAME[wt]} steht nichts im Plan. Nimm den Tag, dessen Training du gemacht hast.`;
-        let s=D.daten().sitzungen.find(x=>x.tag==t);if(!s){const u=D.ausTag(t).getTime()+18*36e5;s={tag:t,wt,beginn:u,ende:u,nach:1,...(D.ohne(t)?{ohne:1}:{}),ueb:Object.fromEntries(tagPlan(wt,D.ohne(t)).ueb.map(id=>[id,PLAN[id].art=='lauf'?[[0,PLAN[id].minuten*60]]:D.vorlage(id)]))};D.eintragen(s)}an=null;weiter(langTag(t),()=>einheit(s))}}}
+        let s=D.daten().sitzungen.find(x=>x.tag==t);if(!s){const u=D.ausTag(t).getTime()+18*36e5;s={tag:t,wt,beginn:u,ende:u,nach:1,...(D.ohne(t)?{ohne:1}:{}),ueb:Object.fromEntries(tagPlan(wt,D.ohne(t)).ueb.map(id=>[id,PLAN[id].art=='lauf'?[[0,(id=='laufen'?D.laufPlan(t).min:PLAN[id].minuten)*60]]:D.vorlage(id)]))};D.eintragen(s)}an=null;weiter(langTag(t),()=>einheit(s))}}}
   let an=null; // gewaehlter Satz [Uebung, Nummer]
   function einheit(s){const st=(was,w,e)=>`<div class="stepper"><button data-w="${was}" data-d="-1" aria-label="weniger">${I(MINUS)}</button><div><b>${w}</b><small>${e}</small></div><button data-w="${was}" data-d="1" aria-label="mehr">${I(PLUS)}</button></div>`;
     innen.innerHTML=`<h1>${esc(tagPlan(s.wt,s.ohne)?.typ||'Training')}</h1><p class="unter">${esc([dauer(s),W.bewegt(s.ueb)?`${W.masse(W.bewegt(s.ueb))} bewegt`:'',s.nach?'nachgetragen':''].filter(Boolean).join(' · ')||langTag(s.tag))}</p><p class="leise">Tippe auf einen Satz, um ihn zu ändern. Die App rechnet danach mit den neuen Werten weiter.</p>

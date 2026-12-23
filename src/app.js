@@ -40,7 +40,7 @@ function retten(){if(!B.verloren||document.hidden)return;try{const k='apex.neu';
 /* ---------- Start ---------- */
 let lauf=null,reihe=null; // lauf = laufendes Training
 function start(){
-  if(D.daten().laufend&&Date.now()-zuletzt(D.daten().laufend)>5*36e5)offenSichern();const t=jetztTag(),p=plan(t),off=D.daten().laufend,[mp,mo0,mw,mn]=naechstes();$('#start').hidden=false;$('#training').hidden=true;$('#figur').hidden=$('#muskeln').hidden=true;figurAn=false;$('#fertig').hidden=true;$('#start .held').prepend(halter);lauf=null;document.body.className=document.body.className.replace(/\btrain\b/,'');wachAus();
+  if(D.daten().laufend&&Date.now()-zuletzt(D.daten().laufend)>5*36e5)offenSichern();const t=jetztTag();D.laufStellen(tagDerWoche(t));const p=plan(t),off=D.daten().laufend,[mp,mo0,mw,mn]=naechstes();$('#start').hidden=false;$('#training').hidden=true;$('#figur').hidden=$('#muskeln').hidden=true;figurAn=false;$('#fertig').hidden=true;$('#start .held').prepend(halter);lauf=null;document.body.className=document.body.className.replace(/\btrain\b/,'');wachAus();
   const erledigt=p&&D.daten().sitzungen.some(s=>s.tag==tagDerWoche(t)&&s.wt==t);
   $('#wann').textContent=(t==heuteTag()?`Heute, ${TAGNAME[t]}`:TAGNAME[t])+(erledigt?' · geschafft':'');
   if(p){$('#titel').textContent=p.typ;$('#info').textContent=`${p.info}\n${p.ueb.length>1?`${p.ueb.length} Übungen · `:''}ca. ${dauer(t)} Min${ohne(t)?' · ohne Studio':D.leicht()?' · leichte Woche':''}`}
@@ -77,7 +77,7 @@ const wert=W.wert;
 function linie(w){const W=64,H=20,a=Math.min(...w),b=Math.max(...w),r=b-a||1,k=w.slice(-12);const q=k.map((v,i)=>[2+i*(W-4)/(k.length-1),b==a?H/2:H-3-(v-a)/r*(H-6)]);return`<svg class="spur" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${q.map(x=>x.map(y=>y.toFixed(1)).join(' ')).join('L')}"/><circle cx="${q.at(-1)[0]}" cy="${q.at(-1)[1]}" r="2.400"/></svg>`}
 
 /* ---------- Training ---------- */
-function training(t,i,kurz=0,o=ohne(t),tg=tagDerWoche(t)){const d=D.daten();if(d.laufend&&(d.laufend.wt!=t||d.laufend.tag!=tg||!!d.laufend.ohne!=!!o))offenSichern();d.laufend||={wt:t,tag:tg,beginn:Date.now(),ueb:{},i,kurz,...(o?{ohne:1}:{})};lauf=d.laufend;delete lauf.zu;lauf.i=i||naechste(lauf)||0;D.sichern();
+function training(t,i,kurz=0,o=ohne(t),tg=tagDerWoche(t)){const d=D.daten();if(d.laufend&&(d.laufend.wt!=t||d.laufend.tag!=tg||!!d.laufend.ohne!=!!o))offenSichern();d.laufend||={wt:t,tag:tg,beginn:Date.now(),ueb:{},i,kurz,...(o?{ohne:1}:{})};lauf=d.laufend;D.laufStellen(tg);delete lauf.zu;lauf.i=i||naechste(lauf)||0;D.sichern();
   document.body.classList.add('train');$('#start').hidden=true;$('#training').hidden=false;$('#training').prepend(halter);scrollTo(0,0);ton(true);wach();uebung(lauf.i);geste()}
 const liste=l=>l.kurz?kurzPlan(l.wt,l.ohne):tagPlan(l.wt,l.ohne).ueb,ids=()=>liste(lauf);
 const zustand=id=>{const p=PLAN[id];if(!lauf.ueb[id]){const r=D.runter(id,lauf.tag);if(r)lauf.ueb[id]={s:Array.from({length:D.saetze(id)},()=>({g:r.g,w:r.w,ok:0})),a:0,hin:{text:r.text,grund:r.grund,alt:D.vorlage(id,D.saetze(id))}}}return lauf.ueb[id]??={s:D.vorlage(id,D.saetze(id)).map(x=>({g:x[0],w:x[1],ok:0})),a:0,runden:p.runden}};
@@ -91,7 +91,7 @@ function uebung(i){lauf.i=i;const id=ids()[i],p=PLAN[id];if(p.art!='lauf'||!lauf
   const T=p.tempo;$('#tempo').hidden=!T;if(T)$('#tempo').innerHTML=[p.weg,'Halten','Zurück'].map((n,k)=>`<span style="flex:${Math.max(T[k],.9)}"${T[k]?'':' class="null"'}><i></i>${n} ${T[k]} s</span>`).join('');
   rest();male()}
 let phAlt=-2;B.nach=()=>{if(!lauf)return;const p=PLAN[ids()[lauf.i]];if(p.tempo&&B.phase!=phAlt){phAlt=B.phase;[...$('#tempo').children].forEach((e,k)=>e.classList.toggle('an',k==phAlt))}};
-const NAM={w:'Wert',g:'Gewicht',runden:'Runden',puls:'Puls',km:'Strecke'};
+const NAM={min:'Minuten',w:'Wert',g:'Gewicht',runden:'Runden',puls:'Puls',km:'Strecke'};
 const st=(was,wert,einheit,min)=>`<div class="stepper" data-was="${was}"><button data-d="-1" aria-label="${NAM[was]} weniger"${wert<=min?' disabled':''}>${I.minus}</button><div><b>${wert}</b><small>${einheit}</small></div><button data-d="1" aria-label="${NAM[was]} mehr">${I.plus}</button></div>`;
 function male(){const id=ids()[lauf.i],p=PLAN[id],F=$('#feld');if(p.art=='lauf')return maleLauf(id,p,F);const z=zustand(id),a=z.a,x=z.s[a],fertig=komplett(id),v0=D.schritt(id)||D.einstieg(id),vs=v0?.runter?null:v0,hin=!fertig&&z.hin,frisch=z.s.every(s=>!s.ok),offen=z.s.filter(s=>!s.ok).length;
   {const e=$('#u-warm'),t=warm(id,z);e.textContent=t;e.hidden=!t;const b=$('#u-belegt'),n=folge(),f=frisch&&p.art!='zeit'&&p.art!='koerper'&&n!=lauf.i;b.hidden=!f;if(f){b.textContent=`Gerät besetzt? Erst ${PLAN[ids()[n]].name}`;b.onclick=()=>uebung(n)}}
@@ -110,7 +110,10 @@ function male(){const id=ids()[lauf.i],p=PLAN[id],F=$('#feld');if(p.art=='lauf')
     else if(e.target.closest('#bleib')){if(z.hin?.alt){z.s.forEach((q,j)=>{if(!q.ok&&z.hin.alt[j]){q.g=z.hin.alt[j][0];q.w=z.hin.alt[j][1]}});z.hin=null;D.sichern();male()}}
     else if(e.target.closest('#alle')){z.s.forEach(q=>{if(!q.ok){q.ok=1;q.t=Date.now()}});z.a=z.s.length-1;D.sichern();timerAus();seg();male()}
     else if(e.target.closest('#weiter'))ids().every(komplett)?abschluss():uebung(folge());
-    else if(e.target.closest('#satz')){ton(true);if(p.art=='zeit')timer(x.w,'Halten',()=>{geschafft(z,p)},{halten:1});else geschafft(z,p)}}}
+    else if(e.target.closest('#satz')){ton(true);if(p.art=='zeit')halten(z,p,x.w);else geschafft(z,p)}}}
+// Planke: ein Satz sind beide Seiten, dazwischen 8 Sekunden zum Drehen
+function halten(z,p,w){const ab=(name,dann,sagt)=>timer(w,name,dann,{halten:1,sagt}),fertig=()=>geschafft(z,p);if(p.zusatz!='je Seite')return ab('Halten',fertig);
+  ab('Erste Seite',()=>timer(8,'Seite wechseln',()=>ab('Zweite Seite',fertig),{halten:1,wechsel:1,sagt:['Zweite Seite',`${w} Sekunden halten`]}),['Seite wechseln','In 8 Sekunden geht es weiter.'])}
 function notiz(){const t=D.notiz(ids()[lauf.i]),e=$('#u-notiz');e.hidden=!t;e.textContent=t}
 // Aufwaermen steht nur vor dem ersten schweren Satz des Tages
 function warm(id,z){const p=PLAN[id],g=z.s[0].g;if(p.art!='platte'||g<5||Object.values(lauf.ueb).some(x=>x.s?.some(s=>s.ok)))return'';return`Zum Aufwärmen: 10 × Platte ${Math.round(g*.5)}, 5 × Platte ${Math.round(g*.75)}`}
@@ -119,32 +122,35 @@ const seg=()=>{[...$('#seg').children].forEach((b,k)=>b.classList.toggle('ok',ko
 // Wie lange es noch dauert, auf 5 Minuten gerundet
 // Planke und Bauchuebungen steigern sich ueber den Plan hinaus: dann gilt, was zuletzt in jedem Satz geschafft wurde
 const stufe=(p,id)=>{if(p.art!='zeit'&&p.art!='koerper'||!D.verlauf(id).length)return 0;const w=Math.min(...D.letzterVoll(id).map(x=>x[1]));return w>p.bis&&isFinite(w)?w:0};
-const satzZeit=p=>{const T=p.tempo||[2,1,3];return p.art=='zeit'?p.bis:p.bis*(T[0]+T[1]+T[2]+.5)*(p.zusatz=='je Seite'?2:1)};
+const satzZeit=p=>{const T=p.tempo||[2,1,3];return p.art=='zeit'?p.zusatz=='je Seite'?p.bis*2+8:p.bis:p.bis*(T[0]+T[1]+T[2]+.5)*(p.zusatz=='je Seite'?2:1)};
 function rest(){const u=ids(),n=u.filter(id=>!komplett(id)).length,s=u.reduce((a,id)=>{const p=PLAN[id],z=lauf.ueb[id];if(komplett(id))return a;if(p.art=='lauf')return a+p.minuten*60-(z?.vor||0);const o=z?z.s.filter(x=>!x.ok).length:D.saetze(id);return a+o*(satzZeit(p)+p.pause)+(z?.s.some(x=>x.ok)?0:50)},0);$('#u-rest').textContent=n?`Übung ${lauf.i+1} von ${u.length} · noch ca. ${Math.max(5,Math.round(s/300)*5)} Min`:'Alles geschafft'}
 function geschafft(z,p){fuehl();const x=z.s[z.a],war=x.ok;x.ok=1;x.t=Date.now();const n=z.s.findIndex(s=>!s.ok);if(n>=0)z.a=n;let mehr=0;
   if(!war){z.hin=null;const l=n>=0&&z.s[n].g>=x.g?D.leichter(p,x.g,x.w):null;if(l){if(l.pause){mehr=l.pause;z.hin={text:l.text,grund:l.grund}}else{z.hin={text:l.text,grund:l.grund,alt:z.s.map(q=>[q.g,q.w])};z.s.forEach(q=>{if(!q.ok){q.g=l.g;q.w=l.w}})}}}
   D.sichern();seg();male();if(!war&&(n>=0||!ids().every(komplett)))timer((n>=0?p.pause:Math.min(p.pause,90))+mehr,'Pause',null)}
 
 /* ---------- Timer: rechnet mit Uhrzeit, laeuft also auch im Hintergrund richtig weiter ---------- */
-let uhr=null,tick=0;
-function timer(sek,name,dann,o={}){uhr={ende:Date.now()+sek*1000,ges:sek,name,dann,...o};$('#timer').hidden=false;$('.blatt').classList.add('pause');$('#timer').classList.toggle('halten',!!o.halten);clearInterval(tick);tick=setInterval(zeit,200);merken();zeit()}
+let uhr=null,tick=0,vorbei=0;
+function timer(sek,name,dann,o={}){clearTimeout(vorbei);$('#timer').classList.remove('vorbei');$('#timer').setAttribute('role','timer');uhr={ende:Date.now()+sek*1000,ges:sek,name,dann,...o};$('#timer').hidden=false;$('.blatt').classList.add('pause');$('#timer').classList.toggle('halten',!!o.halten);clearInterval(tick);tick=setInterval(zeit,200);merken();zeit()}
 // Die Pause steht auch im laufenden Training, damit sie einen Neustart der App uebersteht
 function merken(){if(!lauf)return;if(uhr&&!uhr.dann)lauf.pause={ende:uhr.ende,ges:uhr.ges};else delete lauf.pause;D.sichern()}
-function timerAus(){const p=uhr;uhr=null;if(p)merken();clearInterval(tick);$('#timer').hidden=true;$('.blatt').classList.remove('pause')}
-function zeit(){if(!uhr)return;const r=Math.max(0,(uhr.ende-Date.now())/1000);$('#t-zeit').textContent=mm(Math.ceil(r));$('#t-name').textContent=uhr.name;$('#t-ring').style.strokeDashoffset=113.1*(1-r/uhr.ges);if(r<=0){const d=uhr.dann;timerAus();piep(2);d?.()}}
-$('#t-plus').onclick=()=>{if(uhr){uhr.ende+=30000;uhr.ges+=30;merken();zeit()}};$('#t-weg').onclick=()=>{const u=uhr;timerAus();if(u?.halten)male()};
+function timerAus(){const p=uhr;uhr=null;if(p)merken();clearInterval(tick);clearTimeout(vorbei);$('#timer').hidden=true;$('#timer').classList.remove('vorbei');$('.blatt').classList.remove('pause')}
+function zeit(){if(!uhr)return;const r=Math.max(0,(uhr.ende-Date.now())/1000);$('#t-zeit').textContent=mm(Math.ceil(r));$('#t-name').textContent=uhr.name;$('#t-ring').style.strokeDashoffset=113.1*(1-r/uhr.ges);{const k=Math.ceil(r);if(k!=uhr.k){uhr.k=k;if(k&&k<4&&(uhr.ges>=20||uhr.halten)&&ac)klang(ac.currentTime,784,.22,.1)}}
+  // Kommt Apex erst spaeter wieder nach vorn, reicht der Hinweis ohne Alarm
+  if(r<=0){const d=uhr.dann,g=uhr.sagt||['Zeit geschafft','Kurz durchatmen.'],frisch=Date.now()-uhr.ende<5e3;timerAus();if(d){if(frisch)alarm(...g)}else pauseVorbei(frisch);d?.()}}
+function pauseVorbei(frisch){if(!lauf)return;const id=ids()[lauf.i],z=lauf.ueb[id],n=komplett(id)?PLAN[ids()[folge()]].name:PLAN[id].art=='lauf'?PLAN[id].name:`Satz ${(z?.a??0)+1}`,e=$('#timer');$('#t-name').textContent='Pause vorbei';$('#t-zeit').textContent=n;$('#t-ring').style.strokeDashoffset=0;e.setAttribute('role','alert');e.classList.add('vorbei');e.hidden=false;$('.blatt').classList.add('pause');vorbei=setTimeout(timerAus,1e4);if(frisch)alarm('Pause vorbei',n.startsWith('Satz')?`${PLAN[id].name}, ${n}`:`Weiter mit ${n}`)}
+$('#t-plus').onclick=()=>{if(uhr){uhr.ende+=30000;uhr.ges+=30;merken();zeit()}else timer(30,'Pause',null)};$('#t-weg').onclick=()=>{const u=uhr;timerAus();if(u?.wechsel)u.dann();else if(u?.halten)male()};
 
 /* ---------- Laufen ---------- */
 function maleLauf(id,p,F){$('#u-warm').hidden=$('#u-belegt').hidden=true;const z=lauf.ueb[id]??={runden:p.runden},ph=p.phasen(z.runden),ges=ph.reduce((a,x)=>a+x[1],0);
   const verg=()=>(z.vor||0)+(z.an?(Date.now()-z.an)/1000:0);
-  F.innerHTML=z.ok?`<p class="lauf-ok">${mm(z.sek||0)} Min eingetragen. Puls und Strecke stehen auf deiner Uhr.</p><div class="stell">${st('puls',z.puls||'–','Ø Puls',60)}${st('km',z.km?z.km.toLocaleString('de-DE',{minimumFractionDigits:1}):'–','km',0)}</div><div class="tun"><button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button></div>`
-  :`<div class="laufzeit"><small id="l-ph"></small><b id="l-zeit"></b><div class="balken">${ph.map(x=>`<i style="flex:${x[1]}" class="${x[0]=='Schnell'?'s':''}"><u></u></i>`).join('')}</div><small id="l-rest"></small></div>
+  F.innerHTML=z.ok?`<p class="lauf-ok">${mm(z.sek||0)} Min eingetragen. Puls und Strecke stehen auf deiner Uhr.</p><div class="stell">${st('min',Math.round((z.sek||60)/60),'Minuten',1)}</div><div class="stell">${st('puls',z.puls||'–','Ø Puls',60)}${st('km',z.km?z.km.toLocaleString('de-DE',{minimumFractionDigits:1}):'–','km',0)}</div><div class="tun"><button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button></div>`
+  :`<div class="laufzeit"><small id="l-ph"></small><b id="l-zeit"></b><div class="balken">${ph.map(x=>`<i style="flex:${x[1]}" class="${/^(Schnell|Zügig)$/.test(x[0])?'s':''}"><u></u></i>`).join('')}</div><small id="l-rest"></small></div>
   ${p.runden&&!z.an&&!z.vor?`<div class="stell">${st('runden',z.runden,'Runden',6)}</div>`:''}<div class="tun"><button class="haupt" id="lstart">${z.an?'Pause':I.play+(z.vor?'Weiter':'Start')}</button><button class="neben" id="lfertig">${z.vor||z.an?'Lauf beenden':'Schon gelaufen, eintragen'}</button></div>`;
-  let alt=-1;const schau=()=>{if(!lauf||ids()[lauf.i]!=id||z.ok||!$('#l-zeit'))return clearInterval(reihe);const v=verg();let s=v,k=0;while(k<ph.length-1&&s>=ph[k][1])s-=ph[k++][1];$('#l-ph').textContent=ph[k][0]+(ph[k][2]?` · Runde ${ph[k][2]} von ${z.runden}`:'');$('#l-zeit').textContent=mm(Math.ceil(Math.max(0,ph[k][1]-s)));$('#l-rest').textContent=ph.length>1||v>1?`${mm(v)} von ${mm(ges)}`:'\u00a0';
-    [...F.querySelectorAll('.balken u')].forEach((u,j)=>u.style.width=(j<k?100:j>k?0:Math.min(100,s/ph[k][1]*100))+'%');if(alt>=0&&k!=alt)piep(ph[k][0]=='Schnell'?3:1);alt=k;if(v>=ges&&z.an)ende(ges)};
-  const ende=s=>{z.sek=Math.round(s);z.ok=1;z.an=0;D.sichern();piep(2);seg();male()};
+  let alt=-1;const schau=()=>{if(!lauf||ids()[lauf.i]!=id||z.ok||!$('#l-zeit'))return clearInterval(reihe);const v=verg();let s=v,k=0;while(k<ph.length-1&&s>=ph[k][1])s-=ph[k++][1];$('#l-ph').textContent=ph[k][0]+(ph[k][2]?` · Runde ${ph[k][2]} von ${z.runden}`:id=='laufen'?k?' · Puls um 160':' · Puls um 140':'');$('#l-zeit').textContent=mm(Math.ceil(Math.max(0,ph[k][1]-s)));$('#l-rest').textContent=ph.length>1||v>1?`${mm(v)} von ${mm(ges)}`:'\u00a0';
+    [...F.querySelectorAll('.balken u')].forEach((u,j)=>u.style.width=(j<k?100:j>k?0:Math.min(100,s/ph[k][1]*100))+'%');if(alt>=0&&k!=alt){piep(/^(Schnell|Zügig)$/.test(ph[k][0])?3:1);melde(ph[k][0],`${mm(ph[k][1])} Minuten`)}alt=k;if(v>=ges&&z.an)ende(ges)};
+  const ende=s=>{z.sek=Math.round(s);z.ok=1;z.an=0;D.sichern();alarm('Geschafft',p.name);seg();male()};
   clearInterval(reihe);if(!z.ok){schau();reihe=setInterval(schau,250)}
-  F.onclick=e=>{const s=e.target.closest('.stepper button');if(s){const w=s.parentNode.dataset.was;const vor=D.verlauf(id).at(-1)?.s[0]||[];if(w=='km')z.km=z.km?Math.round(Math.min(30,Math.max(.5,z.km+.1*s.dataset.d))*10)/10:vor[2]||6;else z[w]=w=='runden'?Math.min(10,Math.max(6,z[w]+ +s.dataset.d)):z[w]?Math.min(210,Math.max(60,z[w]+ +s.dataset.d)):vor[0]||140;D.sichern();male()}
+  F.onclick=e=>{const s=e.target.closest('.stepper button');if(s){const w=s.parentNode.dataset.was;const vor=D.verlauf(id).at(-1)?.s[0]||[];if(w=='min')z.sek=Math.max(60,Math.min(10800,(Math.round(z.sek/60)+ +s.dataset.d)*60));else if(w=='km')z.km=z.km?Math.round(Math.min(30,Math.max(.5,z.km+.1*s.dataset.d))*10)/10:vor[2]||6;else z[w]=w=='runden'?Math.min(10,Math.max(6,z[w]+ +s.dataset.d)):z[w]?Math.min(210,Math.max(60,z[w]+ +s.dataset.d)):vor[0]||140;D.sichern();male()}
     else if(e.target.closest('#lstart')){ton(true);if(z.an){z.vor=verg();z.an=0}else z.an=Date.now();D.sichern();male()}
     else if(e.target.closest('#lfertig'))ende(verg()>30?verg():ges);else if(e.target.closest('#weiter'))ids().every(komplett)?abschluss():uebung(folge())}}
 
@@ -182,7 +188,22 @@ $('#zur-woche').onclick=()=>TB.woche();$('#zum-buch').onclick=()=>TB.buch();$('#
 // Kurzes Tippgefuehl: Android ueber die Vibration, iPhone ueber den Schalter-Trick, sonst passiert nichts
 function fuehl(){try{if(navigator.vibrate)return navigator.vibrate(12);const l=document.createElement('label'),i=document.createElement('input');l.style.display='none';i.type='checkbox';i.setAttribute('switch','');l.append(i);document.body.append(l);l.click();l.remove()}catch{}}
 let ac;function ton(auf){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(auf)ac.resume()}catch{}}
-function piep(n){if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;o.frequency.value=880;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)}}
+// Glockenton mit Obertoenen, damit er auch ueber Musik zu hoeren ist
+function klang(t,f,v,l){const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+l);g.connect(ac.destination);for(const[m,a]of[[1,.68],[2,.24],[3,.08]]){const o=ac.createOscillator(),h=ac.createGain();h.gain.value=a;o.frequency.value=f*m;o.connect(h).connect(g);o.start(t);o.stop(t+l)}}
+function piep(n){if(ac)for(let i=0;i<n;i++)klang(ac.currentTime+i*.22,880,.7,.2)}
+/* ---------- Alarm: Ton, Leuchten, Mitteilung ---------- */
+// Ein stummes iPhone spielt keine Toene von Web-Apps. Die Mitteilung vibriert auch dann, deshalb gibt es beide Wege.
+const MIT='apex.mitteilung';let sw=null,mitUhr=0;
+const kannMit=()=>!!sw&&'Notification'in window,mitWahl=v=>{try{if(v!=null)localStorage.setItem(MIT,v);return localStorage.getItem(MIT)=='1'}catch{return false}},mitAn=()=>kannMit()&&Notification.permission=='granted'&&mitWahl();
+async function meldeWeg(){clearTimeout(mitUhr);if(!mitAn())return;try{for(const n of await sw.getNotifications({tag:'pause'}))n.close()}catch{}}
+async function melde(t,b){if(!mitAn())return;await meldeWeg();try{await sw.showNotification(t,{body:b,tag:'pause',icon:'icon/180.png',vibrate:[250,120,250]});mitUhr=setTimeout(meldeWeg,1e4)}catch{}}
+function alarm(t,b){if(ac){const t0=ac.currentTime+.02;[0,.16,.32,.95,1.11,1.27].forEach((x,i)=>klang(t0+x,i%3==2?1318.5:1046.5,.95,i%3==2?.7:.22))}try{navigator.vibrate?.([250,120,250])}catch{}
+  const e=$('#alarm');e.className='';void e.offsetWidth;e.className='an';e.onanimationend=()=>{e.className=''};melde(t,b)}
+function alarmStand(){const k=kannMit(),zu=k&&Notification.permission=='denied',an=mitAn();$('#a-stand').textContent=an?'Ton, Leuchten und Mitteilung':'Ton und Leuchten';$('#a-an').hidden=!k||zu;$('#a-an').textContent=an?'Mitteilung ausschalten':'Mitteilung einschalten';$('#a-info').textContent=zu?'Mitteilungen sind gesperrt. Erlaube sie in den iPhone-Einstellungen unter Mitteilungen, Apex.':''}
+$('#a-an').onclick=async()=>{ton(true);if(mitAn())mitWahl(0);else{let p='denied';try{p=await Notification.requestPermission()}catch{}if(p=='granted'){mitWahl(1);alarm('Pause vorbei','So meldet sich Apex ab jetzt.')}}alarmStand()};
+$('#a-test').onclick=()=>{ton(true);alarm('Pause vorbei','Nur ein Test.')};alarmStand();
+// Nach Anruf, Sperren oder App-Wechsel haelt das iPhone den Ton an
+const tonWeiter=()=>{if(lauf&&ac&&ac.state!='running'&&!document.hidden)ac.resume().catch(()=>{})};document.addEventListener('visibilitychange',tonWeiter);document.addEventListener('pointerdown',tonWeiter);
 let lock;async function wach(){if(!lauf)return;try{lock=await navigator.wakeLock?.request('screen')}catch{}}function wachAus(){try{lock?.release()}catch{}lock=null}
 // Erinnerung: Kalender-Abos (tools/kalender.mjs), damit iPhone und Uhr von selbst Bescheid geben. Eine Zeit gilt, bis ein spaeterer Tag eine eigene hat.
 {const K='apex.zeiten',ok=x=>/^\d{4}$/.test(x);let z={};try{z=JSON.parse(localStorage.getItem(K))||{1:localStorage.getItem('apex.zeit')}}catch{}for(const t in z)if(!ok(z[t]))delete z[t];
@@ -212,6 +233,7 @@ if('serviceWorker'in navigator&&/github\.io$|^localhost$/.test(location.hostname
   // Neue Fassung: beim Oeffnen und bei jeder Rueckkehr nachsehen, im Hintergrund laden, nur auf der Startseite wechseln
   const alt=!!navigator.serviceWorker.controller;let neu=false;const wechsel=()=>{if(neu&&!lauf&&!$('#start').hidden&&!$('#start details[open]')&&$('#tb').hidden)location.reload()};
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){wechsel();r.update().catch(()=>{})}})).catch(()=>{});
+  navigator.serviceWorker.ready.then(r=>{sw=r;alarmStand()});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(alt)neu=true;wechsel()});
   B.veraltet=()=>neu&&(location.reload(),true)} // neue Dateien passen nicht zur alten Seite: dann ganz neu laden
 globalThis.__stetig={B,D,start,TB};

@@ -15,9 +15,10 @@ export const PLAN={
  deadbug:{name:'Dead Bug',saetze:3,von:12,bis:12,pause:30,art:'koerper',stand:S(3,0,12),tipp:'Unterer Rücken bleibt die ganze Zeit am Boden.'},
  beinheben:{name:'Leg Raises',saetze:3,von:15,bis:15,pause:60,art:'koerper',extra:1,stand:S(3,0,15),tipp:'Nur so tief absenken, wie der Rücken am Boden bleibt. Gewicht zwischen die Füße klemmen.'},
  russiantwist:{name:'Russian Twists',saetze:3,von:20,bis:20,pause:45,art:'koerper',extra:1,stand:S(3,0,20),tipp:'Hantel mit beiden Händen halten und aus dem Oberkörper drehen.'},
- sideplank:{name:'Side Plank',saetze:2,von:60,bis:60,pause:30,art:'zeit',stand:S(2,0,60),tipp:'Ellenbogen unter die Schulter, Hüfte oben halten.'},
- laufen:{name:'Lockerer Lauf',art:'lauf',minuten:40,phasen:()=>[['Laufen',2400]],kurz:'40 Min · Puls um 140, immer unter 150'},
- intervalle:{name:'Intervallsprints',art:'lauf',minuten:43,runden:8,phasen:r=>[['Einlaufen',600],...Array.from({length:r},(_,i)=>[['Schnell',25,i+1],['Gehen',150,i+1]]).flat(),['Auslaufen',600]],kurz:'6 bis 10 Runden · 25 s schnell, 2:30 Min gehen'}
+ sideplank:{name:'Side Plank',saetze:2,von:60,bis:60,pause:30,art:'zeit',stand:S(2,0,60),zusatz:'je Seite',tipp:'Ellenbogen unter die Schulter, Hüfte oben halten.'},
+ // Dauer, Tempo und Runden setzt speicher.js jede Woche neu, siehe laufPlan
+ laufen:{name:'Lockerer Lauf',art:'lauf',minuten:25,zuegig:0,phasen(){const z=this.zuegig;return z?[['Locker',(this.minuten-z)*60],['Zügig',z*60]]:[['Laufen',this.minuten*60]]},get kurz(){return this.zuegig?`${this.minuten} Min · die letzten ${this.zuegig} zügig, Puls um 160`:`${this.minuten} Min · Puls um 140, ganze Sätze gehen`}},
+ intervalle:{name:'Intervallsprints',art:'lauf',runden:6,get minuten(){return Math.round(20+this.runden*175/60)},phasen:r=>[['Einlaufen',600],...Array.from({length:r},(_,i)=>[['Schnell',25,i+1],['Gehen',150,i+1]]).flat(),['Auslaufen',600]],kurz:'6 bis 10 Runden · 25 s schnell, 2:30 Min gehen'}
 };
 // Russian Twists sind seit Dezember 2026 raus. Der Eintrag oben bleibt, damit alte Trainings im Tagebuch lesbar sind.
 const core=['deadbug','beinheben','sideplank'];
