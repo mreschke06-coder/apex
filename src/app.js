@@ -21,7 +21,7 @@ try{B=new Buehne(canvas,'modell/')}catch(e){const nix=()=>{};B={koerper(k){this.
 B.lay=lay;B.ruhig=ruhig;B.form={...STANDARD,...D.figur()};
 bereit=B.lade();
 let figurAn=false;
-function groesse(){const r=halter.getBoundingClientRect();if(!r.width)return;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';const T=!!lauf||figurAn;B.kugel=T;B.griff();B.mitteX=0;B.zoom=T?1.12:1.05;let o=T?96:110,u=r.height*(T?.80:.60);B.frei=null;const m=halter.parentElement,kopf=m.querySelector('header'),blatt=m.querySelector('.blatt');if(T&&kopf&&blatt){const k=kopf.getBoundingClientRect(),y=blatt.getBoundingClientRect().top-r.top;o=k.bottom-r.top+8;const e=y>r.height*.4?Math.min(y,r.height)-(lauf?14:26):r.height*.94;B.frei=[o,e];u=Math.min(u,e-6)}B.rand={oben:o,unten:u};B.groesse(r.width,r.height,figurAn?.01:T?.045:.10)}
+function groesse(){const r=halter.getBoundingClientRect();if(!r.width)return;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';const T=!!lauf||figurAn;B.kugel=T;B.griff();B.mitteX=!T&&r.width>r.height*1.3?-.17:0;B.zoom=T?1.12:1.05;let o=T?96:110,u=r.height*(T?.80:.60);B.frei=null;const m=halter.parentElement,kopf=m.querySelector('header'),blatt=m.querySelector('.blatt');if(T&&kopf&&blatt){const k=kopf.getBoundingClientRect(),y=blatt.getBoundingClientRect().top-r.top;o=k.bottom-r.top+8;const e=y>r.height*.4?Math.min(y,r.height)-(lauf?14:26):r.height*.94;B.frei=[o,e];u=Math.min(u,e-6)}B.rand={oben:o,unten:u};B.groesse(r.width,r.height,figurAn?.01:T?.045:.10)}
 addEventListener('resize',groesse);
 B.ansicht=an=>{$('#ansicht').hidden=!an;if(an)gesteWeg()};$('#ansicht').onclick=()=>B.ansichtZurueck();
 // Kurzer Hinweis, bis die Figur einmal gedreht oder gezoomt wurde
