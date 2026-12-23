@@ -86,13 +86,13 @@ export const UEB={
   pose:t=>({hips:{p:[0,.578,-.02],r:[l(-7,-15,t),0,0]},spine:[l(-2,-9,t),0,0],neck:[l(-6,4,t),0,0],clav:[l(19,-7,t),l(2,-9,t)],arm:{p:[.36+.11*cos(20*rad),l(1.565,1.115,t),l(.10,.115,t)],bar:[-.94,.34,0],pol:[.45,-1,l(.1,-.12,t)]},bein:{p:[.17,.089,.36],pol:[.05,.5,1],fuss:[.12,0,1]}})},
  rudern:{haupt:['trapezMitte','schulterHinten','rotatoren','trapezUnten'],neben:['latissimus','bizeps','unterarm'],kam:{von:[82,7,3.2],bis:[156,12,2.9],ziel:[0,1.02,.12]},linien:['trapezMitte','schulterHinten','rotatoren','latissimus'],
   bau(b,o){const s=station(b,{...o,gedreht:.17,lehne:-2,polster:[.40,.955]});return t=>s.setz(l(-.27,.03,t),undefined,.26*t)},
-  pose:t=>{const[y,z]=griffH(l(-.27,.03,t),.17);return{hips:{p:[0,.588,-.02],r:[3,0,0]},spine:[l(4,-5,t),0,0],neck:[-3,0,0],clav:[0,l(12,-15,t)],arm:{p:[.245,y,z],bar:[-1,0,0],pol:[1,-.28,-.35]},bein:{p:[.30,.089,.10],pol:[.7,.4,1],fuss:[.45,0,1]}}}},
+  pose:t=>{const[y,z]=griffH(l(-.27,.03,t),.17);return{hips:{p:[0,.588,-.02],r:[3,0,0]},spine:[l(4,-5,t),0,0],neck:[-3,0,0],clav:[0,l(12,-15,t)],arm:{p:[.245,y,z],bar:[-1,0,0],pol:[1,-.28,-.35]},bein:{p:[.30,.098,.10],pol:[.7,.4,1],fuss:[.45,0,1]}}}},
  facepull:{haupt:['schulterHinten','trapezMitte','rotatoren'],neben:['trapezUnten','bizeps','schulterSeite'],kam:{von:[72,8,3.1],bis:[150,12,2.7],ziel:[0,1.30,.10]},linien:['schulterHinten','trapezMitte','rotatoren'],
   bau(b,o){const w=turm(b,0,1.42,1.66,o),c=b.rohr(null,null,.005,M.seil),N=9,R=[1,-1].map(()=>[b.kugel(.026,M.griff),b.rohr(null,null,.0155,M.seil),...Array.from({length:N},()=>[b.rohr(null,null,.0135,M.seil),b.kugel(.0135,M.seil)])]),kn=b.kugel(.02,M.hell);
    return(t,P)=>{const k=UEB.facepull.knoten(t);kn.position.copy(k);b.leg(c,w.p,k);const a=v(UEB.facepull.bar(t)).normalize();[P.H.L,P.H.R].forEach((q,i)=>{const n=a.clone();if(i)n.x*=-1;const u=q.clone().addScaledVector(n,-.056),e=q.clone().addScaledVector(n,.078);b.leg(R[i][1],u,e);R[i][0].position.copy(e);const L=u.distanceTo(k),c1=u.clone().addScaledVector(n,-L*.50),c2=k.clone().lerp(u,.25);let v0=u;for(let j=1;j<=N;j++){const s=j/N,m=1-s,p=u.clone().multiplyScalar(m*m*m).addScaledVector(c1,3*m*m*s).addScaledVector(c2,3*m*s*s).addScaledVector(k,s*s*s);b.leg(R[i][1+j][0],v0,p);R[i][1+j][1].position.copy(v0);v0=p}});w.hub(.36*t)}},
   bar:t=>l3([.16,.60,-.78],[.50,.50,-.70],t),
   hand:t=>[l(.05,.255,t),l(1.47,1.60,t),l(.555,.135,t)],knoten(t){const h=UEB.facepull.hand(t);return new T.Vector3(0,h[1]+.012,h[2]+Math.sqrt(Math.max(.095-h[0]**2,.002)))},
-  pose(t){const h=UEB.facepull.hand(t),k=UEB.facepull.knoten(t);return{hips:{p:[0,.942,-.09],r:[-4,0,0]},spine:[l(2,-6,t),0,0],neck:[0,0,0],clav:[l(2,4,t),l(12,-13,t)],arm:{p:h,bar:UEB.facepull.bar(t),pol:[1,l(-.5,-.12,t),-.15]},bein:{L:{p:[.13,.089,.10],pol:[.15,0,1],fuss:[.12,0,1]},R:{p:[.15,.089,-.20],pol:[.2,0,1],fuss:[.25,0,1]}}}}},
+  pose(t){const h=UEB.facepull.hand(t),k=UEB.facepull.knoten(t);return{hips:{p:[0,.922,-.09],r:[-4,0,0]},spine:[l(2,-6,t),0,0],neck:[0,0,0],clav:[l(2,4,t),l(12,-13,t)],arm:{p:h,bar:UEB.facepull.bar(t),pol:[1,l(-.5,-.12,t),-.15]},bein:{L:{p:[.13,.089,.10],pol:[.15,0,1],fuss:[.12,0,1]},R:{p:[.15,.089,-.20],pol:[.2,0,1],fuss:[.25,0,1]}}}}},
  curls:curl(false),hammercurls:curl(true),
  // Rueckenlage: Gesaess, Schulterblaetter und Hinterkopf liegen auf der Matte, die Lende ist angedrueckt
  deadbug:{haupt:['bauch'],neben:['schraege','quadrizeps'],wechsel:1,kam:{von:[38,22,3.5],bis:[112,17,3.7],ziel:[0,.26,-.12]},linien:['bauch','schraege'],bau:matte,
@@ -100,13 +100,13 @@ export const UEB={
    return{...LIEGT,arm:{L:hk(0),R:hk(1)},bein:{L:fu(0),R:fu(1)}}}},
  beinheben:{haupt:['bauch'],neben:['quadrizeps','schraege'],kam:{von:[40,20,3.3],bis:[104,14,3.75],ziel:[0,.46,-.02]},linien:['bauch','quadrizeps'],bau:matte,
   pose(t){const a=l(9,84,t)*rad;return{...LIEGT,arm:{p:[.275,.050,.0],bar:[-1,0,0],pol:[1,-.3,0],offen:1,hand:[.05,0,1]},bein:{p:[.075,.105+.855*sin(a),.853*cos(a)],pol:[.02,cos(a),-sin(a)],locker:1}}}},
- russiantwist:{haupt:['schraege','bauch'],neben:['quadrizeps','saege'],pendel:1,kam:{von:[-58,12,2.9],bis:[30,12,2.6],ziel:[0,.46,.10]},linien:['schraege','bauch'],
+ russiantwist:{haupt:['schraege','bauch'],neben:['quadrizeps','saege'],pendel:1,kam:{von:[-58,12,2.9],bis:[30,12,2.6],ziel:[0,.42,.10]},linien:['schraege','bauch'],
   bau(b){matte(b);const H=new T.Group();b.g.add(H);const k=b.g;b.g=H;b.rohr([0,-.115,0],[0,.115,0],GRIFF,M.hell);for(const s of[1,-1]){b.rohr([0,s*.108,0],[0,s*.140,0],.064,M.polster);b.rohr([0,s*.140,0],[0,s*.152,0],.050,M.polster);b.rohr([0,s*.152,0],[0,s*.170,0],.020,M.hell)}b.g=k;
    return(t,P)=>{H.position.copy(P.H.L).add(P.H.R).multiplyScalar(.5);H.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),P.H.L.clone().sub(P.H.R).normalize())}},
-  pose(t){const y=l(-1,1,t),K=TW,w=y*K[0]*rad,A=s=>({welt:1,p:[sin(w)*K[1]+s*TW[6]*cos(w),K[2]-Math.sqrt(y*y+.06)*K[3],K[4]+cos(w)*K[5]-s*TW[6]*sin(w)],bar:[-s*cos(w),0,s*sin(w)],pol:[s*.9*cos(w)+.1*sin(w),-.75,-s*.9*sin(w)+.1*cos(w)]});
-   return{hips:{p:[0,.125,0],r:[-33,y*5,0]},spine:[15,y*36,0],neck:[14,y*8,0],clav:[0,6],arm:{L:A(1),R:A(-1)},bein:{p:[.085,.17,.60],pol:[.05,1,.3],locker:1}}}},
+  pose(t){const y=l(-1,1,t),K=TW,w=y*K[0]*rad,A=s=>({welt:1,p:[sin(w)*K[1]+s*TW[6]*cos(w),K[2]-.030-Math.sqrt(y*y+.06)*K[3],K[4]+cos(w)*K[5]-s*TW[6]*sin(w)],bar:[-s*cos(w),0,s*sin(w)],pol:[s*.9*cos(w)+.1*sin(w),-.75,-s*.9*sin(w)+.1*cos(w)]});
+   return{hips:{p:[0,.069,0],r:[-33,y*5,0]},spine:[15,y*36,0],neck:[14,y*8,0],clav:[0,6],arm:{L:A(1),R:A(-1)},bein:{p:[.088,.132,.650],pol:[.05,1,.3],locker:1}}}},
  sideplank:{haupt:['schraege'],neben:['bauch','schulterSeite','gesaess'],seite:'R',halten:1,kam:{von:[-42,10,3.3],bis:[26,9,3.7],ziel:[.02,.50,.02]},linien:['schraege','bauch'],bau(b){b.box([2.0,.022,.72],[0,.011,.10],M.matte,.01);return()=>{}},
-  pose(t){const h=l(.366,.371,t),w=l(72,71.7,t)*rad,ax=[-sin(w),cos(w)],S=[ax[0]*.474-cos(w)*.188,h+ax[1]*.474-sin(w)*.188],F=[-ax[0]*.853,h-ax[1]*.853];
+  pose(t){const h=l(.379,.384,t),w=l(73.5,73.2,t)*rad,ax=[-sin(w),cos(w)],S=[ax[0]*.474-cos(w)*.188,h+ax[1]*.474-sin(w)*.188],F=[-ax[0]*.853,h-ax[1]*.853];
    return{hips:{p:[0,h,-.03],r:[0,0,w/rad]},spine:[0,0,l(3,0,t)],neck:[0,0,l(-2,-4,t)],clav:{L:[4,0],R:[4,0]},arm:{L:{welt:1,p:[ax[0]*.474+cos(w)*.188-.02,h+ax[1]*.474+sin(w)*.188+.56,.05],bar:[1,0,.1],pol:[-.6,0,-1],offen:1},R:{welt:1,p:[S[0]+.01,.080,.375],bar:[.5,1,0],pol:[0,-1,-.6]}},
     bein:{L:{welt:1,p:[F[0],Math.max(F[1]+.045,.13),-.01],pol:[0,0,1],fuss:[0,0,1],oben:[ax[0],ax[1],0]},R:{welt:1,p:[F[0],Math.max(F[1]-.045,.055),.0],pol:[0,0,1],fuss:[0,0,1],oben:[ax[0],ax[1],0]}}}}},
  laufen:lauf(1),intervalle:lauf(1.35)

@@ -161,7 +161,7 @@ function abschluss(){const l=lauf,d=D.daten(),ganz=liste(l).every(komplett);time
   const w=$('#f-doch');w.hidden=ganz;w.onclick=()=>{D.austragen(neuS);D.daten().laufend=l;training(l.wt,l.i,l.kurz)}}
 $('#f-ok').onclick=()=>{wahl=null;start()};
 $('#zu').onclick=()=>{timerAus();clearInterval(reihe);const l=lauf;if(l&&!Object.keys(l.ueb).some(id=>l.ueb[id].ok||l.ueb[id].an||l.ueb[id].vor||l.ueb[id].s?.some(x=>x.ok))){D.daten().laufend=null;D.sichern()}else if(l){l.zu=1;D.sichern()}start()};
-$('#beenden').onclick=()=>abschluss();
+$('#beenden').onclick=()=>lauf&&abschluss();
 
 /* ---------- Deine Figur (src/koerper.js) ---------- */
 const KS=koerperSeite({B,D,ruhig,zumStart:()=>start(),zeigeFigur(){figurAn=true;$('#start').hidden=true;$('#figur').hidden=false;$('#figur').prepend(halter);scrollTo(0,0);geste();

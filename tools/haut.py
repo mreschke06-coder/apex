@@ -29,6 +29,8 @@ class Farben:
         # Grundton ueberall gleich: Beine nicht roeter als der Oberkoerper
         gl=np.maximum(G(m,60),1e-3); tf=np.stack([G(q[...,k]*m,60)/gl for k in range(3)],-1); q=q*(1+(TON/np.maximum(tf,1e-3)-1)*(.62*np.clip(gl*1.2,0,1))[...,None])
         l3=q.mean(2,keepdims=True); gb=np.maximum(G(m,16),1e-3); vr=np.stack([G(q[...,k]/np.maximum(l3[...,0],1e-3)*m,16)/gb for k in range(3)],-1); q=q*(TON/TON.mean()/np.maximum(vr,1e-3))**(.88*np.clip(leg+.4*arm,0,1)[...,None]); hl=G(l3[...,0]*m,20)/np.maximum(G(m,20),1e-3); q=q*(TON.mean()/np.maximum(hl,1e-3))[...,None]**(.45*np.clip(leg,0,1)[...,None])
+        # Fleckige Fotohaut beruhigen: an Beinen und Armen am meisten, Poren und Haare kommen spaeter dazu
+        if not fein: gw=np.maximum(G(m,8),1e-3); w_=np.stack([G(q[...,k]*m,8)/gw for k in range(3)],-1); q=w_+(q-w_)*(1-np.clip(.62*leg+.35*arm+.18,0,.72))[...,None]
         # Masken
         lum=hol(s.lum); gm=np.maximum(G(m,14),.02); hM=G(kopf&(XX<1720)&(lum<.80)&((Z<.10)|(Y>.86)),14)/gm; hM=st(hM,.18,.90)
         # Haaransatz frei geformt: Stirn, leichte Geheimratsecken, Schlaefe, Kotelette
