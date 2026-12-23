@@ -23,7 +23,10 @@ export function fragen({h,min,kraft}){const s=bisSommer(h);return[
   'In einem Jahr schaust du auf heute zurück. Was willst du dann sehen?',
   s&&'Drei Monate Sommer, neun Monate Vorbereitung. Nutzt du den Tag heute?'].filter(Boolean)}
 const tagNr=h=>Math.round(Date.UTC(h.getFullYear(),h.getMonth(),h.getDate())/864e5);
-export const frage=o=>{const f=fragen(o);return f[(tagNr(o.h)*2+(o.h.getHours()>=14?1:0))%f.length]};
+// Ohne Studio, je Lauftag und Bauchtag
+const DAHEIM=[['Schuhe an und raus. Was spricht heute dagegen?','Alle anderen machen gerade Pause. Machst du jetzt den Unterschied?','Vierzig ruhige Minuten für dich allein. Gehst du raus?'],
+  ['Für Core reicht ein Teppich. Hast du heute eine halbe Stunde?','Wie willst du ins Studio zurückkommen?','Zwei Wochen ohne Studio kosten kaum Muskeln. Holst du Ausdauer raus?']];
+export const frage=o=>{if(o.ohne){const f=DAHEIM[o.lauf?0:1];return f[(tagNr(o.h)>>1)%f.length]}const f=fragen(o);return f[(tagNr(o.h)*2+(o.h.getHours()>=14?1:0))%f.length]};
 // Zitate von Lieblingskuenstlern, im Original. Interviews: Kanye BBC Radio 1 2015 (zwei), TIME 2015 (zwei), dazu je eine Songzeile aus Stronger und Homecoming. Frank Ocean GQ 2012,
 // New York Times 2016 (zwei). Kendrick Vanity Fair 2018 (zwei), Hot Press 2013.
 const K='Kanye',F='Frank Ocean',L='Kendrick';

@@ -1,5 +1,5 @@
 // Motivation vor dem Training: Fragen und echte Zahlen, nichts Erfundenes.
-import {PLAN,TAGE} from './plan.js';
+import {PLAN} from './plan.js';
 import * as D from './speicher.js';
 import {frage,zitat} from './fragen.js';
 const abstand=(a,b)=>Math.round((D.ausTag(b)-D.ausTag(a))/864e5),de=(x,n=0)=>x.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n});
@@ -15,9 +15,9 @@ export function verbessert(id){const p=PLAN[id],v=D.verlauf(id);if(!v.length||p.
   if(b[0][0]>a[0][0])return{id,von:D.gewicht(p,a[0][0])||'ohne Gewicht',auf:D.gewicht(p,b[0][0]),z:(b[0][0]-a[0][0])/Math.max(1,a[0][0])};
   if(b[0][0]==a[0][0]&&m(b)>m(a)+.2)return{id,von:D.kurz(p,a),auf:D.kurz(p,b),z:(m(b)-m(a))/m(a)/2};return null}
 // Ein Satz fuer die Startseite: eine Frage als Text oder ein Zitat als [Text, Name]. Koerperwerte stehen dort nie: im Studio schaut mal jemand mit.
-export function moment(t,{fertig=false,wochen=0,min=45,h=new Date()}={}){const S=D.daten().sitzungen,heut=D.tag(),plan=TAGE[t],n=S.length;if(fertig)return'';
+export function moment(plan,{fertig=false,wochen=0,min=45,h=new Date(),ohne=false}={}){const S=D.daten().sitzungen,heut=D.tag(),n=S.length;if(fertig)return'';
   if(!plan){const mo=D.tag(D.montag()),wo=S.filter(s=>s.tag>=mo),k=wo.reduce((a,s)=>a+bewegt(s.ueb),0);return wo.length?`Diese Woche: ${wo.length} ${wo.length==1?'Einheit':'Einheiten'}${k?`, ${masse(k)} bewegt`:''}.`:''}
-  const allgemein=()=>frage({h,min,kraft:plan.ueb.some(i=>PLAN[i].art=='platte')});if(!n)return zitat(h)||allgemein();
+  const allgemein=()=>frage({h,min,ohne,lauf:PLAN[plan.ueb[0]].art=='lauf',kraft:plan.ueb.some(i=>PLAN[i].art=='platte')});if(!n)return zitat(h)||allgemein();
   const m=MARKEN.indexOf(n+1);if(m>=0)return`Das wird deine ${n+1}. Einheit. ${MARKEN[m+1]?`Machst du die ${MARKEN[m+1]} auch voll?`:'Wie weit gehst du noch?'}`;
   const z=zitat(h);if(z)return z;
   const pause=abstand(S.reduce((a,s)=>s.tag>a?s.tag:a,''),heut);if(pause>=6)return`${pause} Tage Pause. Die kurze Version bringt dich wieder rein. Gehst du heute?`;
@@ -28,7 +28,7 @@ export function moment(t,{fertig=false,wochen=0,min=45,h=new Date()}={}){const S
   if(kg>2e4)satz.push(`${masse(kg)} hast du seit dem ${seit(erst)} bewegt. Wie viele legst du heute drauf?`);if(wochen>1)satz.push(`${wochen} Wochen in Folge dabei. Lässt du das jetzt reißen?`);
   return satz.length&&d>>1&1?satz[(d>>2)%satz.length]:allgemein()}
 // Volle Wochen am Stueck bis letzte Woche. Ab sechs lohnt sich eine leichtere, angeboten wird sie nur am Wochenanfang.
-export function leichtDran(){const z={};for(const s of D.daten().sitzungen)(z[D.tag(D.montag(D.ausTag(s.tag)))]??=new Set()).add(s.tag);const m=D.montag();if((z[D.tag(m)]?.size||0)>1)return 0;let n=0;for(;;){m.setDate(m.getDate()-7);if((z[D.tag(m)]?.size||0)<4||D.leicht(m))break;n++}return n>=6?n:0}
+export function leichtDran(){const z={},o=new Set();for(const s of D.daten().sitzungen){const w=D.tag(D.montag(D.ausTag(s.tag)));(z[w]??=new Set()).add(s.tag);if(s.ohne)o.add(w)}const m=D.montag();if((z[D.tag(m)]?.size||0)>1)return 0;let n=0;for(;;){m.setDate(m.getDate()-7);if((z[D.tag(m)]?.size||0)<4||D.leicht(m)||o.has(D.tag(m)))break;n++}return n>=6?n:0}
 // Nach dem Training: was heute passiert ist
 export function bilanz(s){const S=D.daten().sitzungen,n=S.length,kg=bewegt(s.ueb),r=[];if(kg)r.push(`${masse(kg)} bewegt.`);if(n==1)r.push('Der Anfang ist gemacht.');else if(MARKEN.includes(n))r.push(`Das war deine ${n}. Einheit.`);if(s.kurz)r.push('Die kurze Version zählt genauso.');return r.join(' ')}
 // Vergleich eines Satzes mit dem gleichen Satz vom letzten Mal

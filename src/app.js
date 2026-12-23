@@ -1,5 +1,5 @@
 import {Buehne,NAMEN,UEB,STANDARD} from './buehne.js';
-import {PLAN,TAGE,TAGNAME,KURZ} from './plan.js';
+import {PLAN,TAGE,OHNE,TAGNAME,tagPlan,kurzPlan} from './plan.js';
 import * as W from './weg.js';
 import * as D from './speicher.js';
 import {koerperSeite} from './koerper.js';
@@ -11,7 +11,8 @@ const I={vor:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.50
 const heuteTag=()=>new Date().getDay();
 let wahl=null; // anderer Tag der Woche
 const jetztTag=()=>wahl??heuteTag();
-const plan=t=>TAGE[t]||null;
+const ohne=t=>D.ohne(tagDerWoche(t)),plan=t=>tagPlan(t,ohne(t));
+const morgen=()=>{const d=new Date();d.setDate(d.getDate()+1);return[tagPlan(d.getDay(),D.ohne(D.tag(d))),D.ohne(D.tag(d))]},morgenText=()=>{const[m,o]=morgen();return m?`Morgen: ${m.typ}${o?'':`, ${m.info}`}.`:'Morgen ist frei.'};
 const dauer=(t,u=plan(t).ueb)=>Math.round(u.reduce((s,id)=>{const p=PLAN[id];if(p.art=='lauf')return s+p.minuten*60;const w=satzZeit(p);return s+D.saetze(id)*(w+p.pause)+50},0)/300)*5;
 
 /* ---------- Buehne ---------- */
@@ -37,32 +38,32 @@ function retten(){if(!B.verloren||document.hidden)return;try{const k='apex.neu';
 /* ---------- Start ---------- */
 let lauf=null,reihe=null; // lauf = laufendes Training
 function start(){
-  if(D.daten().laufend&&Date.now()-zuletzt(D.daten().laufend)>5*36e5)offenSichern();const t=jetztTag(),p=plan(t),off=D.daten().laufend,n=new Date();$('#start').hidden=false;$('#training').hidden=true;$('#figur').hidden=$('#muskeln').hidden=true;figurAn=false;$('#fertig').hidden=true;$('#start .held').prepend(halter);lauf=null;document.body.className=document.body.className.replace(/\btrain\b/,'');wachAus();
+  if(D.daten().laufend&&Date.now()-zuletzt(D.daten().laufend)>5*36e5)offenSichern();const t=jetztTag(),p=plan(t),off=D.daten().laufend,[mp,mo0]=morgen();$('#start').hidden=false;$('#training').hidden=true;$('#figur').hidden=$('#muskeln').hidden=true;figurAn=false;$('#fertig').hidden=true;$('#start .held').prepend(halter);lauf=null;document.body.className=document.body.className.replace(/\btrain\b/,'');wachAus();
   const erledigt=p&&D.daten().sitzungen.some(s=>s.tag==tagDerWoche(t)&&s.wt==t);
   $('#wann').textContent=(t==heuteTag()?`Heute, ${TAGNAME[t]}`:TAGNAME[t])+(erledigt?' · geschafft':'');
-  if(p){$('#titel').textContent=p.typ;$('#info').textContent=`${p.info}\n${p.ueb.length} Übungen · ca. ${dauer(t)} Min${D.leicht()?' · leichte Woche':''}`}
-  else{const m=plan((t+1)%7);$('#titel').textContent='Heute frei';$('#info').textContent=`Erholung gehört dazu. Morgen: ${m.typ}, ${m.info}.`}
-  const k=$('#los');k.hidden=!p;const mitten=!!(off&&off.wt==t&&off.tag==tagDerWoche(t)),fertig=erledigt&&!mitten;k.innerHTML=mitten?I.play+'Weiter trainieren':fertig?'Muskeln dieser Woche':I.play+'Training starten';k.onclick=()=>fertig?TB.woche():training(t,0);
-  const kz=$('#kurz');kz.hidden=mitten||!p&&!D.daten().sitzungen.length;kz.textContent=!p?'Muskeln dieser Woche ansehen':fertig?'Noch einmal trainieren':`Wenig Zeit oder Lust? Kurz in ${dauer(t,KURZ[t])} Min`;kz.onclick=()=>!p?TB.woche():training(t,0,fertig?0:1);
-  const mo=W.moment(t,{fertig:erledigt||t!=heuteTag(),wochen:wochen(),min:plan(t)?dauer(t):0});{const e=$('#moment');e.hidden=!mo;if(Array.isArray(mo)){const q=document.createElement('span'),w=document.createElement('small');q.lang='en';q.textContent=mo[1]?`„${mo[0]}“`:mo[0];w.textContent=mo[1]||'';e.replaceChildren(...mo[1]?[q,w]:[q])}else e.textContent=mo}
-  const ids=(p||plan(1)).ueb;$('#ueb-titel').textContent=p?'Übungen':'Morgen';
+  if(p){$('#titel').textContent=p.typ;$('#info').textContent=`${p.info}\n${p.ueb.length>1?`${p.ueb.length} Übungen · `:''}ca. ${dauer(t)} Min${ohne(t)?' · ohne Studio':D.leicht()?' · leichte Woche':''}`}
+  else{$('#titel').textContent='Heute frei';$('#info').textContent=`Erholung gehört dazu. ${morgenText()}`}
+  const k=$('#los');k.hidden=!p;const mitten=!!(off&&off.wt==t&&off.tag==tagDerWoche(t)&&!!off.ohne==ohne(t)),fertig=erledigt&&!mitten;k.innerHTML=mitten?I.play+'Weiter trainieren':fertig?'Muskeln dieser Woche':I.play+'Training starten';k.onclick=()=>fertig?TB.woche():training(t,0);
+  const kz=$('#kurz');kz.hidden=mitten||!p&&!D.daten().sitzungen.length;kz.textContent=!p?'Muskeln dieser Woche ansehen':fertig?'Noch einmal trainieren':`${ohne(t)&&PLAN[p.ueb[0]].art=='lauf'?'Kein Laufwetter? Core':'Wenig Zeit oder Lust? Kurz'} in ${dauer(t,kurzPlan(t,ohne(t)))} Min`;kz.onclick=()=>!p?TB.woche():training(t,0,fertig?0:1);
+  const mo=W.moment(p,{fertig:erledigt||t!=heuteTag(),wochen:wochen(),min:p?dauer(t):0,ohne:ohne(t)});{const e=$('#moment');e.hidden=!mo;if(Array.isArray(mo)){const q=document.createElement('span'),w=document.createElement('small');q.lang='en';q.textContent=mo[1]?`„${mo[0]}“`:mo[0];w.textContent=mo[1]||'';e.replaceChildren(...mo[1]?[q,w]:[q])}else e.textContent=mo}
+  const ids=(p||mp).ueb;$('#ueb-titel').textContent=p?'Übungen':'Morgen';
   $('#regal').innerHTML=ids.map((id,i)=>{const q=PLAN[id];return`<button class="karte" data-i="${i}"><span class="bild"><img src="bilder/${id}.webp" alt="" loading="lazy" width="640" height="400"></span><b>${esc(q.name)}</b><small>${esc(q.kurz||zeile(id))}</small></button>`}).join('');
-  $('#regal').onclick=e=>{const b=e.target.closest('.karte');if(b){if(D.daten().laufend)D.daten().laufend.kurz=0;training(p?t:1,+b.dataset.i)}};
-  woche();schritte();stand();sicherungStand();KS.karte();
+  $('#regal').onclick=e=>{const b=e.target.closest('.karte');if(b){if(D.daten().laufend)D.daten().laufend.kurz=0;p?training(t,+b.dataset.i):training(1,+b.dataset.i,0,mo0)}};
+  woche();schritte();stand();sicherungStand();ohneStand();KS.karte();
   // Am freien Tag steht die Figur da und zeigt, was diese Woche trainiert wurde
   if(!p&&D.daten().sitzungen.length)wocheHeld();else zeige(ids.find(i=>PLAN[i].art!='lauf')||ids[0]);scrollTo(0,0)}
 function wocheHeld(){bereit.then(()=>{groesse();B.linienAn=false;B.zeige('stand',{dauer:ruhig?0:2600});B.karte({karte:farbkarte(wochenSaetze(D)),von:[150,6,2.7],bis:[196,7,2.35],ziel:[0,1.20,0],dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
 const zeile=id=>{const p=PLAN[id],s=D.letzter(id);if(p.art=='lauf')return D.kurz(p,s);const g=D.gewicht(p,[...new Set(s.map(x=>x[0]))].join(' / '));return[D.kurz(p,s),g].filter(Boolean).join(' · ')};
 const tagDerWoche=t=>{const m=D.montag();m.setDate(m.getDate()+(t+6)%7);return D.tag(m)};
 function woche(){const h=heuteTag(),S=D.daten().sitzungen;let n=0;
-  $('#woche').innerHTML=[1,2,3,4,5,6].map(t=>{const d=tagDerWoche(t),ok=S.some(s=>s.tag==d&&s.wt==t);n+=ok;return`<button class="tag${ok?' ok':''}${t==h?' heute':''}${t==jetztTag()?' an':''}" data-t="${t}" aria-label="${TAGNAME[t]}, ${esc(TAGE[t].typ)}${ok?', erledigt':''}"><i></i><span>${TAGNAME[t].slice(0,2)}</span><em>${esc(TAGE[t].typ.replace(' + Cardio',''))}</em></button>`}).join('');
+  $('#woche').innerHTML=[1,2,3,4,5,6].map(t=>{const d=tagDerWoche(t),ok=S.some(s=>s.tag==d&&s.wt==t);n+=ok;return`<button class="tag${ok?' ok':''}${t==h?' heute':''}${t==jetztTag()?' an':''}" data-t="${t}" aria-label="${TAGNAME[t]}, ${esc(plan(t).typ)}${ok?', erledigt':''}"><i></i><span>${TAGNAME[t].slice(0,2)}</span><em>${esc(plan(t).typ.replace(' + Cardio',''))}</em></button>`}).join('');
   $('#woche').onclick=e=>{const b=e.target.closest('.tag');if(b){wahl=+b.dataset.t==h?null:+b.dataset.t;start()}};
   {const w=wochenSaetze(D),f=w.g.filter(x=>x.ist>=x.soll*.9).length,N=S.length;$('#zur-woche small').textContent=f?`${f} von ${w.g.length} Muskelgruppen sind für diese Woche fertig`:w.g.some(x=>x.ist)?'Was schon dran war und was noch fehlt':'Füllt sich mit jedem Training';$('#zum-buch small').textContent=N?`${N} ${N==1?'Einheit':'Einheiten'}, zum Ansehen und Ändern`:'Noch leer';
     const g=D.kilos().at(-1),vor=g&&Math.round((D.ausTag(D.tag())-D.ausTag(g.tag))/864e5);$('#zur-waage small').textContent=!g?'Zeigt dir, ob du genug isst, um Muskeln aufzubauen':vor<1?'Heute eingetragen':vor==1?'Gestern eingetragen':`Zuletzt vor ${vor} Tagen`}
   const wf=wochen();$('#woche-info').textContent=n?`${n} von 6 geschafft${wf>1?` · ${wf} Wochen in Folge dabei`:''}`:wf>1?`${wf} Wochen in Folge dabei`:'Jedes Training legt eine Platte auf.'}
 // Eine Woche zaehlt ab 4 Einheiten: ein verpasster Tag kostet nichts.
 function wochen(){const z={};D.daten().sitzungen.forEach(s=>{const k=D.tag(D.montag(D.ausTag(s.tag)));(z[k]??=new Set()).add(s.tag)});let m=D.montag(),n=0;if((z[D.tag(m)]?.size||0)>=4)n++;for(;;){m.setDate(m.getDate()-7);if((z[D.tag(m)]?.size||0)>=4)n++;else return n}}
-function schritte(){const ids=[...new Set([...(plan(jetztTag())?.ueb||[]),...Object.values(TAGE).flatMap(t=>t.ueb)])],r=ids.map(id=>[id,D.schritt(id)]).filter(x=>x[1]),an=D.leicht(),n=an?0:W.leichtDran();$('#s-schritte').hidden=!r.length&&!an&&!n;
+function schritte(){const ids=[...new Set([...(plan(jetztTag())?.ueb||[]),...Object.values(D.ohne()?OHNE:TAGE).flatMap(t=>t.ueb)])],r=ids.map(id=>[id,D.schritt(id)]).filter(x=>x[1]),an=D.leicht(),n=an?0:W.leichtDran();$('#s-schritte').hidden=!r.length&&!an&&!n;
   const karte=an?['Leichte Woche läuft','Ein Satz weniger je Übung, gleiches Gewicht. Nächste Woche geht es normal weiter.','Ausschalten']:n?['Diese Woche leichter?',`${n} volle Wochen am Stück. Mit einem Satz weniger erholen sich Gelenke und Sehnen, das Gewicht bleibt gleich.`,'Einschalten']:null;
   $('#schritte').onclick=e=>{if(e.target.closest('#leicht')){D.leichtSetzen(!an);start()}};
   $('#schritte').innerHTML=(karte?`<div class="schritt leicht"><div><p>${karte[0]}</p><small>${esc(karte[1])}</small><button class="klein" id="leicht">${karte[2]}</button></div></div>`:'')+r.map(([id,s])=>`<div class="schritt"><img src="bilder/${id}.webp" alt="" loading="lazy" width="640" height="400"><div><b>${esc(PLAN[id].name)}</b><p>${esc(s.text)}</p><small>${esc(s.grund)}</small></div></div>`).join('')}
@@ -72,9 +73,9 @@ const wert=W.wert;
 function linie(w){const W=64,H=20,a=Math.min(...w),b=Math.max(...w),r=b-a||1,k=w.slice(-12);const q=k.map((v,i)=>[2+i*(W-4)/(k.length-1),b==a?H/2:H-3-(v-a)/r*(H-6)]);return`<svg class="spur" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${q.map(x=>x.map(y=>y.toFixed(1)).join(' ')).join('L')}"/><circle cx="${q.at(-1)[0]}" cy="${q.at(-1)[1]}" r="2.400"/></svg>`}
 
 /* ---------- Training ---------- */
-function training(t,i,kurz=0){const tg=tagDerWoche(t),d=D.daten();if(d.laufend&&(d.laufend.wt!=t||d.laufend.tag!=tg))offenSichern();if(!d.laufend||d.laufend.wt!=t||d.laufend.tag!=tg)d.laufend={wt:t,tag:tg,beginn:Date.now(),ueb:{},i,kurz};lauf=d.laufend;delete lauf.zu;lauf.i=i||naechste(lauf)||0;D.sichern();
+function training(t,i,kurz=0,o=ohne(t)){const tg=tagDerWoche(t),d=D.daten();if(d.laufend&&(d.laufend.wt!=t||d.laufend.tag!=tg||!!d.laufend.ohne!=!!o))offenSichern();d.laufend||={wt:t,tag:tg,beginn:Date.now(),ueb:{},i,kurz,...(o?{ohne:1}:{})};lauf=d.laufend;delete lauf.zu;lauf.i=i||naechste(lauf)||0;D.sichern();
   document.body.classList.add('train');$('#start').hidden=true;$('#training').hidden=false;$('#training').prepend(halter);scrollTo(0,0);ton(true);wach();uebung(lauf.i);geste()}
-const liste=l=>l.kurz?KURZ[l.wt]:TAGE[l.wt].ueb,ids=()=>liste(lauf);
+const liste=l=>l.kurz?kurzPlan(l.wt,l.ohne):tagPlan(l.wt,l.ohne).ueb,ids=()=>liste(lauf);
 const zustand=id=>{const p=PLAN[id];if(!lauf.ueb[id]){const r=D.runter(id,lauf.tag);if(r)lauf.ueb[id]={s:Array.from({length:D.saetze(id)},()=>({g:r.g,w:r.w,ok:0})),a:0,hin:{text:r.text,grund:r.grund,alt:D.vorlage(id,D.saetze(id))}}}return lauf.ueb[id]??={s:D.vorlage(id,D.saetze(id)).map(x=>({g:x[0],w:x[1],ok:0})),a:0,runden:p.runden}};
 const komplett=id=>{const z=lauf.ueb[id];return!!z&&(PLAN[id].art=='lauf'?!!z.ok:z.s.every(x=>x.ok))};
 const naechste=l=>{const u=liste(l),k=u.findIndex(id=>{const z=l.ueb[id];return!z||(PLAN[id].art=='lauf'?!z.ok:!z.s.every(x=>x.ok))});return k<0?0:k};
@@ -148,19 +149,19 @@ function maleLauf(id,p,F){$('#u-warm').hidden=$('#u-belegt').hidden=true;const z
 function einheitAus(l,ende){const U={},neu=[];
   for(const id of liste(l)){const p=PLAN[id],z=l.ueb[id];if(!z)continue;if(p.art=='lauf'){if(z.ok)U[id]=[[z.puls||0,z.sek,...(z.km?[z.km]:[])]];continue}const s=z.s.filter(x=>x.ok).map(x=>[x.g,x.w]);if(!s.length)continue;const alt=D.letzter(id),A=wert(p,alt),N=wert(p,s);
     if(s[0][0]>alt[0][0])neu.push([id,`${D.gewicht(p,alt[0][0])||'ohne Gewicht'} → ${D.gewicht(p,s[0][0])}`]);else if(N>A+.01)neu.push([id,`${D.kurz(p,alt)} → ${D.kurz(p,s)}`]);U[id]=s}
-  return{U,neu,s:{tag:l.tag,wt:l.wt,beginn:l.beginn,ende,ueb:U,...(l.kurz?{kurz:1}:{}),...(D.leicht(D.montag(D.ausTag(l.tag)))?{leicht:1}:{})}}}
+  return{U,neu,s:{tag:l.tag,wt:l.wt,beginn:l.beginn,ende,ueb:U,...(l.kurz?{kurz:1}:{}),...(l.ohne?{ohne:1}:{}),...(D.leicht(D.montag(D.ausTag(l.tag)))?{leicht:1}:{})}}}
 const zuletzt=l=>Math.max(l.beginn,...Object.values(l.ueb).flatMap(z=>[z.an||0,...(z.s||[]).map(x=>x.t||0)]));
 // Vergessen zu beenden: die geschafften Saetze landen trotzdem im Tagebuch
 function offenSichern(){const d=D.daten(),l=d.laufend;if(!l)return;const{U,s}=einheitAus(l,zuletzt(l));d.laufend=null;if(Object.keys(U).length)D.eintragen(s);D.sichern()}
 function abschluss(){const l=lauf,d=D.daten(),ganz=liste(l).every(komplett);timerAus();const{U,neu,s:neuS}=einheitAus(l,Date.now());d.laufend=null;D.sichern();if(!Object.keys(U).length){clearInterval(reihe);return start()}D.eintragen(neuS);navigator.storage?.persist?.().catch(()=>{});
-  const n=new Set(d.sitzungen.filter(s=>s.tag>=tagDerWoche(1)).map(s=>s.wt)).size,m=plan((heuteTag()+1)%7);lauf=null;wachAus();B.halt();clearInterval(reihe);
+  const n=new Set(d.sitzungen.filter(s=>s.tag>=tagDerWoche(1)).map(s=>s.wt)).size;lauf=null;wachAus();B.halt();clearInterval(reihe);
   $('#training').hidden=true;$('#fertig').hidden=false;document.body.classList.remove('train');scrollTo(0,0);
   $('#stapel').innerHTML=Array.from({length:6},(_,i)=>`<i class="${6-i<n?'da':6-i==n?'da neu':''}"></i>`).join('');
-  $('#f-titel').textContent=`${TAGE[l.wt].typ} ist drin.`;$('#f-text').textContent=`Einheit ${n} von 6 diese Woche.`;$('#f-weg').textContent=W.bilanz(neuS);
+  $('#f-titel').textContent=`${tagPlan(l.wt,l.ohne).typ} ${l.ohne&&l.wt==5?'sind':'ist'} drin.`;$('#f-text').textContent=`Einheit ${n} von 6 diese Woche.`;$('#f-weg').textContent=W.bilanz(neuS);
   $('#f-neu').innerHTML=neu.map(([id,t])=>`<li><span>${esc(PLAN[id].name)}</span><b>${esc(t)}</b></li>`).join('');$('#f-neu').previousElementSibling.hidden=!neu.length;
-  $('#f-morgen').textContent=m?`Morgen: ${m.typ}, ${m.info}.`:'Morgen ist frei.';
+  $('#f-morgen').textContent=morgenText();
   // Zu frueh beendet? Ein Tipp holt das Training zurueck.
-  const w=$('#f-doch');w.hidden=ganz;w.onclick=()=>{D.austragen(neuS);D.daten().laufend=l;training(l.wt,l.i,l.kurz)}}
+  const w=$('#f-doch');w.hidden=ganz;w.onclick=()=>{D.austragen(neuS);D.daten().laufend=l;training(l.wt,l.i,l.kurz,!!l.ohne)}}
 $('#f-ok').onclick=()=>{wahl=null;start()};
 $('#zu').onclick=()=>{timerAus();clearInterval(reihe);const l=lauf;if(l&&!Object.keys(l.ueb).some(id=>l.ueb[id].ok||l.ueb[id].an||l.ueb[id].vor||l.ueb[id].s?.some(x=>x.ok))){D.daten().laufend=null;D.sichern()}else if(l){l.zu=1;D.sichern()}start()};
 $('#beenden').onclick=()=>lauf&&abschluss();
@@ -179,10 +180,21 @@ function fuehl(){try{if(navigator.vibrate)return navigator.vibrate(12);const l=d
 let ac;function ton(auf){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(auf)ac.resume()}catch{}}
 function piep(n){if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;o.frequency.value=880;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)}}
 let lock;async function wach(){if(!lauf)return;try{lock=await navigator.wakeLock?.request('screen')}catch{}}function wachAus(){try{lock?.release()}catch{}lock=null}
-// Erinnerung: ein Kalender-Abo je Uhrzeit (tools/kalender.mjs), damit iPhone und Uhr von selbst Bescheid geben
-{const z=$('#e-zeit'),k='apex.zeit';for(let m=360;m<=1290;m+=30){const h=String(m/60|0).padStart(2,'0'),n=String(m%60).padStart(2,'0');z.add(new Option(`${h}:${n} Uhr`,h+n))}
-  try{z.value=localStorage.getItem(k)||'1700'}catch{}if(!z.value)z.value='1700';const da=()=>new URL(`kalender/${z.value}.ics`,/\.github\.io$/.test(location.hostname)?location.href:'https://mreschke06-coder.github.io/apex/').href,setz=()=>{$('#e-link').href=da().replace(/^https?/,'webcal');try{localStorage.setItem(k,z.value)}catch{}};
-  setz();z.onchange=setz;$('#e-kopie').onclick=async()=>{const b=$('#e-kopie');try{await navigator.clipboard.writeText(da());b.textContent='Adresse kopiert'}catch{b.textContent=da()}setTimeout(()=>{b.textContent='Adresse kopieren'},6e3)}}
+// Erinnerung: Kalender-Abos (tools/kalender.mjs), damit iPhone und Uhr von selbst Bescheid geben. Eine Zeit gilt, bis ein spaeterer Tag eine eigene hat.
+{const K='apex.zeiten',ok=x=>/^\d{4}$/.test(x);let z={};try{z=JSON.parse(localStorage.getItem(K))||{1:localStorage.getItem('apex.zeit')}}catch{}for(const t in z)if(!ok(z[t]))delete z[t];
+  const um=t=>{while(t>1&&!z[t])t--;return z[t]||'1700'},uhrzeit=x=>`${x.slice(0,2)}:${x.slice(2)}`,K2=t=>TAGNAME[t].slice(0,2),adr=g=>new URL(`kalender/${g[0]==1&&g[1]==6?'':`${g[0]}${g[1]}-`}${g[2]}.ics`,/\.github\.io$/.test(location.hostname)?location.href:'https://mreschke06-coder.github.io/apex/').href;
+  const auswahl=Array.from({length:32},(_,i)=>{const m=360+i*30,x=String(m/60|0).padStart(2,'0')+String(m%60).padStart(2,'0');return`<option value="${x}">${uhrzeit(x)} Uhr</option>`}).join('');
+  $('#e-tage').innerHTML=[1,2,3,4,5,6].map(t=>`<label class="datum">${TAGNAME[t]}<select data-t="${t}">${auswahl}</select></label>`).join('');
+  const male=()=>{const g=[];for(let t=1;t<7;t++){$(`#e-tage [data-t="${t}"]`).value=um(t);const l=g.at(-1);if(l&&l[2]==um(t))l[1]=t;else g.push([t,t,um(t)])}
+    const wer=x=>x[0]==x[1]?TAGNAME[x[0]]:x[1]==x[0]+1?`${K2(x[0])} und ${K2(x[1])}`:`${K2(x[0])} bis ${K2(x[1])}`;
+    $('#e-abos').innerHTML=g.map(x=>`<a class="neben" role="button" href="${adr(x).replace(/^https?/,'webcal')}">${g.length>1?`${wer(x)} um ${uhrzeit(x[2])} abonnieren`:'Im Kalender abonnieren'}</a>`).join('');
+    $('#e-kopie').innerHTML=g.map((x,i)=>`<button class="link" data-i="${i}">${g.length>1?wer(x):'Adresse kopieren'}</button>`).join(', ');$('#e-kopie').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const a=adr(g[b.dataset.i]),alt=b.textContent;try{await navigator.clipboard.writeText(a);b.textContent='Kopiert'}catch{b.textContent=a}setTimeout(()=>{b.textContent=alt},6e3)};
+    $('#e-mehr').textContent=g.length>1?`Tippe die ${g.length} Knöpfe nacheinander an und jeweils auf Abonnieren.`:'Tippe im Fenster auf Abonnieren.'};
+  $('#e-tage').onchange=e=>{z[e.target.dataset.t]=e.target.value;try{localStorage.setItem(K,JSON.stringify(z))}catch{}male()};male()}
+// Ohne Studio: Ferien oder Reise, bis zu einem Tag
+function ohneStand(){const b=D.ohneBis(),f=x=>D.ausTag(x).toLocaleDateString('de-DE',{day:'numeric',month:'long'}),e=$('#o-bis');$('#o-stand').textContent=b?`Eingeschaltet bis ${f(b)}`:'Laufen und Core für Ferien und Reisen';e.min=D.tag();if(b)e.value=b;else if(!e.value||e.value<e.min){const x=new Date();x.setDate(x.getDate()+7);e.value=D.tag(x)}$('#o-an').textContent=b?(e.value==b?'Ausschalten':'Datum übernehmen'):'Einschalten'}
+$('#o-bis').onchange=()=>{const b=D.ohneBis();$('#o-an').textContent=b?($('#o-bis').value==b?'Ausschalten':'Datum übernehmen'):'Einschalten'};
+$('#o-an').onclick=()=>{const v=$('#o-bis').value,b=D.ohneBis();if(!v||v<D.tag())return $('#o-info').textContent='Bitte einen Tag ab heute wählen.';D.ohneSetzen(b==v?null:v);$('#o-info').textContent='';wahl=null;$('#o-teil').open=false;start()};
 $('#b-kopie').onclick=async e=>{const t=D.sicherung();$('#b-text').value=t;try{await navigator.clipboard.writeText(t);gesichert();$('#b-info').textContent='Kopiert. Leg den Text zum Beispiel in deine Notizen.'}catch{$('#b-text').select();$('#b-info').textContent='Bitte den markierten Text kopieren.'}};
 // Laden ersetzt alles: erst zeigen, was kommt und was geht, dann ein zweites Mal tippen
 let bereitText=null;const ladeKnopf=$('#b-laden'),ladeAus=()=>{bereitText=null;ladeKnopf.textContent='Datei laden';ladeKnopf.classList.remove('warn')};
@@ -201,7 +213,7 @@ if('serviceWorker'in navigator&&/github\.io$|^localhost$/.test(location.hostname
 globalThis.__stetig={B,D,start,TB};
 start();
 // Hat das iPhone die App mitten im Training geschlossen, geht es genau dort weiter
-{const l=D.daten().laufend;if(l&&!l.zu&&Date.now()-zuletzt(l)<36e5){const p=l.pause;training(l.wt,l.i,l.kurz);const r=p?(p.ende-Date.now())/1000:0;if(r>1){timer(r,'Pause',null);uhr.ges=Math.max(p.ges,r);zeit()}}}
+{const l=D.daten().laufend;if(l&&!l.zu&&Date.now()-zuletzt(l)<36e5){const p=l.pause;training(l.wt,l.i,l.kurz,!!l.ohne);const r=p?(p.ende-Date.now())/1000:0;if(r>1){timer(r,'Pause',null);uhr.ges=Math.max(p.ges,r);zeit()}}}
 bereit.catch(()=>{document.body.classList.add('ohne3d');const t=$('#takt');t.hidden=false;t.textContent='3D geht gerade nicht, darum siehst du Bilder. Alles andere läuft normal.';
   // Bei der naechsten Rueckkehr einmal neu versuchen
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;try{if(sessionStorage.getItem('apex.o3'))return;sessionStorage.setItem('apex.o3',1);location.reload()}catch{}})});

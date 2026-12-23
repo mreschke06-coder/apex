@@ -26,6 +26,11 @@ export const TAGE={
  5:{typ:'Pull',info:'Rücken, hintere Schulter, Bizeps',ueb:['latzug','rudern','facepull','hammercurls']},
  6:{typ:'Core + Cardio',info:'Bauch und Intervallsprints',ueb:[...core,'intervalle']}};
 TAGE[4]=TAGE[1];
+// Ohne Studio (Ferien, Reise): laufen und Bauch im Wechsel, nie zwei Laeufe an zwei Tagen hintereinander, sonntags frei
+const LAUFTAG={typ:'Laufen',info:'Locker, reden muss noch gehen',ueb:['laufen']},BAUCHTAG={typ:'Core',info:'Bauch und Rumpf, ohne Geräte',ueb:core};
+export const OHNE={1:LAUFTAG,2:BAUCHTAG,3:LAUFTAG,4:BAUCHTAG,5:{typ:'Sprints',info:'Kurze Sprints mit Gehpausen',ueb:['intervalle']},6:BAUCHTAG};
+export const tagPlan=(t,ohne)=>(ohne?OHNE:TAGE)[t]||null;
 export const TAGNAME=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 // Kurze Version fuer Tage ohne Zeit oder Lust: das Wichtigste, der Rest darf ausfallen
 export const KURZ={1:['brustpresse','seitheben'],2:['latzug','curls'],3:['beinheben','sideplank'],4:['brustpresse','seitheben'],5:['rudern','hammercurls'],6:['beinheben','sideplank']};
+export const kurzPlan=(t,ohne)=>ohne?KURZ[3]:KURZ[t];
