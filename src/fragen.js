@@ -24,19 +24,27 @@ export function fragen({h,min,kraft}){const s=bisSommer(h);return[
   s&&'Drei Monate Sommer, neun Monate Vorbereitung. Nutzt du den Tag heute?'].filter(Boolean)}
 const tagNr=h=>Math.round(Date.UTC(h.getFullYear(),h.getMonth(),h.getDate())/864e5);
 export const frage=o=>{const f=fragen(o);return f[(tagNr(o.h)*2+(o.h.getHours()>=14?1:0))%f.length]};
-// Zitate von Lieblingskuenstlern, im Original. Interviews: Kanye BBC Radio 1 2015 (zwei), TIME 2015, dazu eine Songzeile aus Stronger. Frank Ocean GQ 2012,
-// New York Times 2016 (zwei). Kendrick Vanity Fair 2018 (zwei), Hot Press 2013. Wortlaut nicht belegt und darum nicht dabei: 'Work hard in silence', 'touched the pen'.
+// Zitate von Lieblingskuenstlern, im Original. Interviews: Kanye BBC Radio 1 2015 (zwei), TIME 2015 (zwei), dazu je eine Songzeile aus Stronger und Homecoming. Frank Ocean GQ 2012,
+// New York Times 2016 (zwei). Kendrick Vanity Fair 2018 (zwei), Hot Press 2013.
 const K='Kanye',F='Frank Ocean',L='Kendrick';
+// Ohne Namen: gute Saetze, bei denen nicht belegt ist, wer sie so gesagt hat. Ungerade Anzahl, damit jeder Satz mal morgens und mal nachmittags kommt.
 export const ZITATE=[
   ["That that don't kill me can only make me stronger.",K],
+  ['Work hard in silence. Let your success be your noise.'],
   ['All you have is 100 percent. Period.',F],
   ['Discipline gives me all my unvarnished strength and makes me curious about how disciplined I can be.',L],
   ["I didn't come here to be liked, I came here to make a difference.",K],
+  ['From day one, I wanted to be the best at what I do.'],
   ["I believe that I'm one of the best in the world at what I do, and that's all I've ever wanted to be.",F],
+  ['Reach for the stars, so if you fall, you land on a cloud.',K],
   ['Execution is my favorite word.',L],
+  ['Too busy writing history to read it.'],
   ["It's fun to work hard.",K],
   ["It's more interesting for me to figure out how to be superior in areas where I'm naïve, where I'm a novice.",F],
+  ['A dream is only a dream if no work follows it.'],
+  ['I take things people look at as a negative as an inspiration to do something better.',K],
   ['It was hard work. A lot of hard work.',L],
+  ['Believe in your flyness. Conquer your shyness.'],
   ["I'm not in a competition with anyone.",K]];
 // Jeden Tag ist eine Tageshaelfte ein Zitat dran, die andere gehoert den Fragen. Am naechsten Tag umgekehrt.
 export const zitat=h=>(tagNr(h)+(h.getHours()>=14?1:0))%2?null:ZITATE[tagNr(h)%ZITATE.length];
