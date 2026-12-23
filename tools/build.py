@@ -122,6 +122,9 @@ for ST_,k_,Q_,teil_ in((ST1,ks,sh,1),):
 KD=sys.argv[6]; import multiprocessing as mp_; pool=mp_.get_context('fork').Pool(1); scan=pool.apply_async(KO.scanhaut,(KD,HT.TON)); KG=KO.geometrie(KD,Pf,nV,dfi,F3,W1,Mk[0]@B,Mk[0]@dM0,Mk[0]@dF0,Mk[0]@GR0); KT=KO.teil(KG); n0=len(VP); nk=len(KT['P']); nstoff=len(T)
 VP.extend(KT['P']);VG.extend(np.zeros((nk,3)));VUV.extend(KT['UV']);VW.extend(KT['W']);PT.extend([2]*nk);VN.extend(KT['N']);V2.extend(KT['N']);RY.extend(KT['RY']);T.extend((KT['T']+n0).tolist());DE.extend(KT['DE']);DM.extend(KT['DM']);DF.extend(KT['DF']);GRP.extend(KT['GR']);BL.append(KT['BL']);AN.append(KT['AN']); BL=np.concatenate(BL);AN=np.concatenate(AN);MU_,LA_=[np.concatenate([np.zeros((n0,3)),KT[q_]]) for q_ in('MU','LA')]; MU_[n0-len(FALT):n0]=FALT*(.03/.08); print('kopf',nk,len(KT['T']),round(time.time()-t0_,1))
 VP=np.array(VP);VG=np.array(VG);VUV=np.array(VUV);VW=np.array(VW);PT=np.array(PT,np.uint8);T=np.array(T,np.int64);VN=np.array(VN);V2=np.array(V2);DE=np.array(DE);DM=np.array(DM);DF=np.array(DF);GRP=np.clip(np.array(GRP),0,1)
+# Fuer die App werden Koerper und Kopf am Hals geschnitten und Punkt fuer Punkt verbunden, zum Malen bleibt das ganze Netz
+import naht as NA; GANZ=(VP,VG,VUV,VW,PT,VN,V2,DE,DM,DF,GRP,RY,BL,AN,MU_,LA_,T,nskin,nstoff)
+q_,T,nskin,nstoff=NA.verbinden(dict(VP=VP,VG=VG,VUV=VUV,VW=VW,PT=PT,VN=VN,V2=V2,DE=DE,DM=DM,DF=DF,GRP=GRP,RY=np.array(RY,float),BL=BL,AN=AN,MU=MU_,LA=LA_),T,nskin,nstoff,KO.hoehe,KO.HC); NEUNR=q_.pop('NR'); VP,VG,VUV,VW,PT,VN,V2,DE,DM,DF,GRP,RY,BL,AN,MU_,LA_=[q_[k] for k in('VP','VG','VUV','VW','PT','VN','V2','DE','DM','DF','GRP','RY','BL','AN','MU','LA')]
 print('verts',len(VP),'tris',len(T)); assert len(VP)<65536
 o=np.argsort(-VW,1)[:,:4]; w=np.take_along_axis(VW,o,1); w/=w.sum(1,keepdims=True); wi=np.round(w*255).astype(int); wi[:,0]+=255-wi.sum(1)
 q=lambda a,s:np.round(np.clip(a/s,-1,1)*32767).astype('<i2')
@@ -135,6 +138,7 @@ for S in 'LR':
 j['mid']={n:head(b).round(5).tolist() for n,b in dict(hips='root',spine1='spine05',spine2='spine03',chest='spine02',neck='neck01',head='head').items()}
 json.dump(dict(v=len(VP),t=len(T),skin=nskin,stoff=nstoff,naht=KO.HC,floor=floor,joints=j,muskeln=MU.NAMES),open(OUT+'/figur.json','w'),separators=(',',':'))
 open(OUT+'/figur.bin','wb').write(gzip.compress(bufs,9,mtime=0))
+VP,VG,VUV,VW,PT,VN,V2,DE,DM,DF,GRP,RY,BL,AN,MU_,LA_,T,nskin,nstoff=GANZ
 # Texturen backen
 N=2048; Ts=T[:nskin]; FLIP=False
 WA=VW; arm=WA[:,[7,8,9,10,11,12,19,20,21,22,23,24]].sum(1); leg=WA[:,[13,14,15,16,17,25,26,27,28,29]].sum(1); fore=WA[:,[9,10,11,12,21,22,23,24]].sum(1); hand=WA[:,[12,24]].sum(1)
@@ -183,7 +187,7 @@ for i in range(1,len(MU.NAMES)):
             if MU.NAMES[i] in('trizeps','unterarm','bizeps','brachialis'): # Punkt aussen am Arm waehlen, damit die Linie sichtbar bleibt
                 q2=q_[D[q_]>.30*D[q_].max()]; q3=q2[Nm[q2,0]>.45]; q_=q3 if len(q3)>60 else q_
             c=P[q_[np.argsort(-D[q_])[:400]]]; c=c[np.argmin(np.linalg.norm(c-c.mean(0),axis=1))]
-            ank.setdefault(MU.NAMES[i],{})[sd_]=int(skv[np.argmin(np.linalg.norm(VP[skv]-c,axis=1))])
+            ank.setdefault(MU.NAMES[i],{})[sd_]=int(NEUNR[skv[np.argmin(np.linalg.norm(VP[skv]-c,axis=1)+9.*(NEUNR[skv]<0))]])
 rng=np.random.default_rng(3)
 from scipy.ndimage import gaussian_filter, distance_transform_edt
 IDT=np.zeros((N,N),np.uint8); IDT[m]=idm; DU=np.zeros((N,N),np.float32); aussen=~m

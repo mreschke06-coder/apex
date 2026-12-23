@@ -102,5 +102,11 @@ def malen(k,t,Pf,nV,F3,K1,q1,ziel,D,S=None):
     vy,vx=[a_[::5] for a_ in np.where(vo)]; hy,hx=[a_[::3] for a_ in np.where(hi)]; d,j=cKDTree(K['P'][vy,vx]).query(K['P'][hy,hx],workers=4); k_=d<.0035; ru=np.clip(lv[vy[j[k_]],vx[j[k_]]]/np.maximum(lh[hy[k_],hx[k_]],1e-3),.5,2); rp=K['P'][hy[k_],hx[k_]]; zh=np.where(hi); mi=np.median(ru,0); print('Hinterkopf Farbe',len(ru),mi.round(3))
     d,j=cKDTree(rp).query(K['P'][zh],k=60,workers=4); w=1/(d+.004)**2; w/=w.sum(1,keepdims=True); f=ss(.0,.045,d[:,:1]); q[zh]*=(ru[j]*w[...,None]).sum(1)*(1-f)+mi*f
     # Glatze: glatte Kopfhaut. Brauen nur als Schatten unter den echten Haaren
+    # Frisch rasiert: hauchfeiner kuehler Schimmer, winzige Haarwurzeln und etwas lebendigere Haut statt Politur
+    X_,Y_,Z_=[K['P'][...,c] for c in range(3)]; aX=np.abs(X_); rn=np.random.default_rng(11); ra=lambda s:(lambda v:(v-v.mean())/v.std())(gaussian_filter(rn.standard_normal((AH,AW)).astype(np.float32),s))
+    zf=np.interp(Y_,[.788,.800,.826,.842,.856,.868,.877,.884,.890,.896],[.058,.062,.068,.077,.090,.105,.123,.143,.160,.180]); un_=np.interp(Z_,[-.08,-.02,.02,.045,.060],[.722,.745,.782,.800,.805])
+    ha=ss(-.010,.016,zf-Z_+.003*ra(9))*ss(-.010,.014,Y_-un_+.003*ra(12))*(1-ss(.078,.083,aX)*ss(.756,.768,Y_)*(1-ss(.838,.850,Y_))*ss(-.030,-.012,Z_))*m; k['kopfhaut']=ha
+    wu=np.clip((ra(1.0)-1.25)/1.3,0,1); wo=.6*ra(26)+.4*ra(11); oben_=ss(.80,.86,Y_)[...,None]*m[...,None]
+    q=q*(1-ha[...,None]*np.array([.105,.075,.050]))*(1-(ha*wu)[...,None]*np.array([.20,.19,.16]))*(1+.020*wo[...,None]*np.array([.7,1.25,1.4])*oben_); hf=hf-ha*wu*.00004
     du=atlas(S['dunkel'],S['dunkel']*0); k['dunkelA']=gaussian_filter(du,1.)
     k.update(K=K,hh=hh,S=S,fein=(cKDTree(P2[h>HC]),P2[h>HC],n[h>HC])); return K,q,hf
