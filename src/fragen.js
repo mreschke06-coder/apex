@@ -24,3 +24,20 @@ export function fragen({h,min,kraft}){const s=bisSommer(h);return[
   s&&'Drei Monate Sommer, neun Monate Vorbereitung. Nutzt du den Tag heute?'].filter(Boolean)}
 const tagNr=h=>Math.round(Date.UTC(h.getFullYear(),h.getMonth(),h.getDate())/864e5);
 export const frage=o=>{const f=fragen(o);return f[(tagNr(o.h)*2+(o.h.getHours()>=14?1:0))%f.length]};
+// Zitate von Lieblingskuenstlern, im Original. Nur belegte: Kanye BBC Radio 1 2015 (zwei), TIME 2015, Songzeile aus Stronger. Frank Ocean GQ 2012,
+// New York Times 2016 (zwei). Kendrick Vanity Fair 2018 (zwei), Interview Magazine 2013, Hot Press 2013. Nicht belegt und darum nicht dabei: 'Work hard in silence'.
+const K='Kanye',F='Frank Ocean',L='Kendrick';
+export const ZITATE=[
+  ["That that don't kill me can only make me stronger.",K],
+  ['All you have is 100 percent. Period.',F],
+  ['Discipline gives me all my unvarnished strength and makes me curious about how disciplined I can be.',L],
+  ["I didn't come here to be liked, I came here to make a difference.",K],
+  ["I believe that I'm one of the best in the world at what I do, and that's all I've ever wanted to be.",F],
+  ['Execution is my favorite word.',L],
+  ["It's fun to work hard.",K],
+  ["It's more interesting for me to figure out how to be superior in areas where I'm naïve, where I'm a novice.",F],
+  ['It was hard work. A lot of hard work.',L],
+  ["I'm not in a competition with anyone.",K],
+  ['Since the first time I touched the pen, I wanted to be the best at what I do.',L]];
+// Jeden Tag ist eine Tageshaelfte ein Zitat dran, die andere gehoert den Fragen. Am naechsten Tag umgekehrt.
+export const zitat=h=>(tagNr(h)+(h.getHours()>=14?1:0))%2?null:ZITATE[tagNr(h)%ZITATE.length];
