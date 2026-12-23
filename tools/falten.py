@@ -93,6 +93,19 @@ def glatt(A,f,runden):
     def g(A,s): m=np.zeros_like(A); np.add.at(m,e[:,0],A[e[:,1]]); return A+s*(m/gr-A)
     for _ in range(runden): A=g(g(A,.5),-.52)
     return A
+def entklappen(L,D,f,E,kf,dehn=5,weich=14):
+    """Wo der Stoff an der Leiste umschlaegt, saehe man seine Innenseite. Dort geht er weich in die einfache Form ueber."""
+    e=kanten(f); ee=np.concatenate([e,e[:,::-1]]); gr=np.bincount(ee[:,0],minlength=len(L)); bn=normalen(E,kf); T=cKDTree(E)
+    def um(x): n=np.cross(x[f[:,2]]-x[f[:,0]],x[f[:,3]]-x[f[:,1]]); return (n*bn[T.query(x[f].mean(1))[1]]).sum(1)<-.1*np.linalg.norm(n,axis=1)
+    alt=um(L); w=np.zeros(len(L))
+    for _ in range(4):
+        u=um(L+D*(1-w)[:,None])&~alt
+        if not u.any(): break
+        m=np.zeros(len(L)); m[f[u]]=1
+        for _ in range(dehn): q=m.copy(); np.maximum.at(q,ee[:,0],m[ee[:,1]]); m=q
+        for _ in range(weich): q=np.zeros(len(L)); np.add.at(q,ee[:,0],m[ee[:,1]]); m=.4*m+.6*q/gr
+        w=np.maximum(w,np.clip(m*1.6,0,1))
+    return D*(1-w)[:,None]
 def rechne(d,WI,AB,heben=1.1,ruhen=1.2,m=10,dt=1/1500,dick=.0036,reib=.35,weite=1.,sitzen=True,log=False):
     t0=time.time(); B=Bein(d,WI,AB); v0,f,ry,W=d['v'],d['f'],d['ry'],d['W']; kf=d['kf']; kv=d['kv']; k=(kv[kf][:,:,1]>-.33).all(1); u=np.unique(kf[k]); mp=np.full(len(kv),-1); mp[u]=np.arange(len(u)); kf=mp[kf[k]]; kW=d['kW'][u]; kv=kv[u]
     I,R,K=federn(f,v0,ry); R=R*weite; ss=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1)); fest=ss((ry-.158)/.014)
@@ -108,7 +121,7 @@ def rechne(d,WI,AB,heben=1.1,ruhen=1.2,m=10,dt=1/1500,dick=.0036,reib=.35,weite=
         lauf(x,v,I,laenge(z1),K,fest,zug,z0,z1,b0,b1,bn,ix,s,neig,seite,m,dt,.997 if j<H+G*.4 else .985,dick,reib,t1); b0,z0=b1,z1
         if log and j%40==0: print(j,round(t1,2),'v',round(float(np.abs(v).max()),3))
     if log: print('Sitz',round(tief,3),'Neigung',round(neig,3))
-    L=B.lbs(v0,W,1.); D=glatt(x-L,f,GLATT); x=L+D
+    L=B.lbs(v0,W,1.); D=entklappen(L,glatt(x-L,f,GLATT),f,E,kf); x=L+D
     for _ in range(3): # nach dem Glaetten wieder ueber die Haut heben, weich verteilt
         w=np.zeros(len(x)); T=cKDTree(E); bn=normalen(E,kf); ix=T.query(x,k=3)[1]
         for h in range(3): e=((x-E[ix[:,h]])*bn[ix[:,h]]).sum(1); w=np.maximum(w,np.where(e>-.03,np.clip(dick+.0008-e,0,.012),0))

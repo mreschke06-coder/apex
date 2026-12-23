@@ -6,17 +6,37 @@ export const M={
   stahl:new T.MeshStandardMaterial({color:'#4a4c54',roughness:.36,metalness:.7}),
   hell:new T.MeshStandardMaterial({color:'#8d9099',roughness:.28,metalness:.9}),
   polster:new T.MeshStandardMaterial({color:'#17181c',roughness:.72}),
+  leder:new T.MeshStandardMaterial({color:'#1b1c20',roughness:.5}),
   griff:new T.MeshStandardMaterial({color:'#0c0c0e',roughness:.85}),
   platte:new T.MeshStandardMaterial({color:'#50535c',roughness:.42,metalness:.6}),
   aktiv:new T.MeshStandardMaterial({color:'#e9e6df',roughness:.4,metalness:.1}),
   seil:new T.MeshStandardMaterial({color:'#101113',roughness:.6}),
   matte:new T.MeshStandardMaterial({color:'#24262c',roughness:.9})};
+// Kunstleder: feine Narbung, umlaufende Naht mit Stichen, leicht gewoelbtes Polster. aH = halbe Kantenlaengen (fehlt bei der Rolle: dann ohne Naht)
+M.leder.onBeforeCompile=s=>{
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aH;varying vec3 vP,vH,vNo;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));vH=aH;vNo=normal;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vP,vH,vNo;
+float lh(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float ln(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(lh(i),lh(i+vec3(1,0,0)),f.x),mix(lh(i+vec3(0,1,0)),lh(i+vec3(1,1,0)),f.x),f.y),mix(mix(lh(i+vec3(0,0,1)),lh(i+vec3(1,0,1)),f.x),mix(lh(i+vec3(0,1,1)),lh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float lNarbe,lNaht,lStich;
+float leder(){float px=length(fwidth(vP));vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*vP;q+=.0011*vec3(ln(q*210.),ln(q*190.+7.),0.);lNarbe=mix(.5,abs(ln(q*560.)-.5)*1.3+abs(ln(q.zxy*1090.)-.5)*.7,1.-smoothstep(.0006,.0016,px));float h=.00028*lNarbe;
+  vec3 n=abs(vNo),k=vH-abs(vP);vec3 e=n.y>n.x&&n.y>n.z?vec3(k.xz,min(vH.x,vH.z)):n.x>n.z?vec3(k.yz,min(vH.y,vH.z)):vec3(k.xy,min(vH.x,vH.y));lNaht=lStich=0.;
+  float f=smoothstep(.88,.985,max(n.x,max(n.y,n.z))/length(n));if(e.z>.09&&f>0.){const float R=.03;vec2 c=max(R-e.xy+.020,0.);float d=min(min(e.x,e.y)-.020,R-length(c));if(c.x<=0.||c.y<=0.)d=min(e.x,e.y)-.020;
+    float w=max(.0009,px*.7);lNaht=1.-smoothstep(w*.4,w*1.6,abs(d));float l=e.x<e.y?vP.y+vP.z:vP.x+vP.z*step(n.z,.5);if(n.x>.9)l=e.x<e.y?vP.z:vP.y;else if(n.y>.9)l=e.x<e.y?vP.z:vP.x;else l=e.x<e.y?vP.y:vP.x;
+    lStich=(1.-smoothstep(.0004,.0009+px*.6,abs(d-.0055)))*smoothstep(.0,.0008+px*.4,.0021-abs(fract(l/.0066)*.0066-.0033))*(1.-smoothstep(.0009,.0026,px));
+    lNaht*=f;lStich*=f;h+=f*(.0005*lStich-.0042*exp(-abs(d)/.0085));}
+  return h;}`)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{float h=leder();vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 a=cross(sy,normal),b=cross(normal,sx);float dt=dot(sx,a)*faceDirection;vec3 g=sign(dt)*(dFdx(h)*a+dFdy(h)*b);normal=normalize(abs(dt)*normal-g);}`)
+  .replace('#include <lights_physical_fragment>',`diffuseColor.rgb*=(.86+.28*lNarbe)*(1.-.72*lNaht);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.077,.084),lStich*.8);roughnessFactor=clamp(roughnessFactor+.16*(.5-lNarbe)+.3*lStich,.2,1.);
+#include <lights_physical_fragment>`)};
 const cyl=new T.CylinderGeometry(1,1,1,40), GRIFF=.016; // Griffradius wie in tools/griff.py
 export {Bau as Baukasten,cyl as cylGeo};
 class Bau{ // kleiner Baukasten
   constructor(){this.g=new T.Group()}
-  add(m){m.receiveShadow=true;m.castShadow=m.material==M.polster||m.material==M.griff||m.material==M.matte;this.g.add(m);return m}
-  box(s,p,mat,r=.012,rot){const m=this.add(new T.Mesh(new RoundedBoxGeometry(...s,3,Math.min(r,Math.min(...s)/2.01)),mat));m.position.set(...p);if(rot)m.rotation.set(...rot);return m}
+  add(m){m.receiveShadow=true;m.castShadow=m.material==M.polster||m.material==M.leder||m.material==M.griff||m.material==M.matte;this.g.add(m);return m}
+  box(s,p,mat,r=.012,rot){const m=this.add(new T.Mesh(new RoundedBoxGeometry(...s,3,Math.min(r,Math.min(...s)/2.01)),mat));if(mat==M.leder){const n=m.geometry.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([s[0]/2,s[1]/2,s[2]/2],i*3);m.geometry.setAttribute('aH',new T.BufferAttribute(a,3))}m.position.set(...p);if(rot)m.rotation.set(...rot);return m}
   rohr(a,b,r,mat){const m=this.add(new T.Mesh(cyl,mat));m.r=r;if(a)this.leg(m,a,b);return m}
   leg(m,a,b){a=Array.isArray(a)?v(a):a;b=Array.isArray(b)?v(b):b;const d=b.clone().sub(a),L=d.length()||1e-4;m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.divideScalar(L));m.scale.set(m.r,L,m.r)}
   kugel(r,mat,p=[0,0,0]){const m=this.add(new T.Mesh(new T.SphereGeometry(r,20,14),mat));m.position.set(...p);return m}
@@ -38,9 +58,9 @@ function station(b,o){const G=b.g,S=new T.Group();G.add(S);const alt=b.g;b.g=S;
   const pw=(o.lehne??-10)*rad;
   b.box([.12,.06,1.25],[0,.04,-.08],M.stahl);b.box([.78,.06,.12],[0,.04,-.62],M.stahl);b.box([.62,.06,.10],[0,.04,.50],M.stahl);
   b.box([.10,2.1,.10],[0,1.08,-.62],M.stahl);b.box([.10,.09,.56],[0,HP.y,-.36],M.stahl);b.rohr([-.40,HP.y,HP.z],[.40,HP.y,HP.z],.028,M.hell);
-  b.box([.07,.40,.07],[0,.24,.12],M.stahl);b.box([.34,.075,.42],[0,.435,.13],M.polster,.03);
+  b.box([.07,.40,.07],[0,.24,.12],M.stahl);b.box([.34,.075,.42],[0,.435,.13],M.leder,.03);
   b.box([.07,.07,.42],[0,.62,-.36],M.stahl);
-  const[pl,pm]=o.polster||[.72,.955];b.box([.27,pl,.075],[0,pm+(o.polster?0:.36*(cos(pw)-1)),-.095+.36*sin(pw)],M.polster,.032,[pw,0,0]);
+  const[pl,pm]=o.polster||[.72,.955];b.box([.27,pl,.075],[0,pm+(o.polster?0:.36*(cos(pw)-1)),-.095+.36*sin(pw)],M.leder,.032,[pw,0,0]);
   const hub=b.stapel(0,-.86,15,o.platte||9);
   const L={};for(const s of[1,-1]){const h=new T.Group();h.position.set(0,HP.y,HP.z);S.add(h);const k=b.g;b.g=h;
     b.rohr([s*.33,.0,0],[s*.33,-HP.r+.02,0],.024,M.stahl);b.rohr([s*.33,-HP.r,0],[s*.165,-HP.r,0],GRIFF,M.griff);b.kugel(.026,M.hell,[s*.33,-HP.r,0]);b.box([.07,.12,.12],[s*.33,0,0],M.hell,.02);b.g=k;L[s]=h}
@@ -77,8 +97,8 @@ export const UEB={
   bar:t=>l3([.15,.72,.55],[-.12,.10,1],t),
   pose(t){const w=l(-14,84,t)*rad,S=[.19,1.41,.03],r=.535;return{hips:{p:[0,.942,-.054],r:[1,0,l(1,-2,t)]},spine:[2,0,0],neck:[0,0,0],clav:{L:[l(-3,9,t),2],R:[-4,0]},arm:{L:{welt:1,p:[S[0]+sin(w)*r,S[1]-cos(w)*r,l(.28,.26,t)],bar:UEB.seitheben.bar(t),pol:[l(.8,-.1,t),l(0,-.35,t),-1]},R:LOCKER},bein:FUSS}}},
  latzug:{haupt:['latissimus','trapezUnten'],neben:['bizeps','trapezMitte','rotatoren','schulterHinten','unterarm'],kam:{von:[96,6,3.3],bis:[166,9,2.95],ziel:[0,1.12,.05]},linien:['latissimus','trapezUnten','rotatoren','bizeps'],
-  bau(b,o){b.box([.36,.075,.36],[0,.435,.02],M.polster,.03);b.box([.08,.40,.08],[0,.22,.04],M.stahl);b.box([.10,.06,1.0],[0,.03,.36],M.stahl);b.box([.6,.06,.1],[0,.03,-.12],M.stahl);
-   b.rohr([-.24,.714,.27],[.24,.714,.27],.055,M.polster);b.box([.07,.66,.07],[0,.36,.42],M.stahl);b.box([.07,.07,.2],[0,.67,.36],M.stahl);
+  bau(b,o){b.box([.36,.075,.36],[0,.435,.02],M.leder,.03);b.box([.08,.40,.08],[0,.22,.04],M.stahl);b.box([.10,.06,1.0],[0,.03,.36],M.stahl);b.box([.6,.06,.1],[0,.03,-.12],M.stahl);
+   b.rohr([-.24,.714,.27],[.24,.714,.27],.055,M.leder);b.box([.07,.66,.07],[0,.36,.42],M.stahl);b.box([.07,.07,.2],[0,.67,.36],M.stahl);
    b.box([.10,2.3,.10],[0,1.15,.92],M.stahl);b.box([.09,.10,.86],[0,2.30,.53],M.stahl);b.rohr([-.016,2.22,.17],[.016,2.22,.17],.055,M.hell);
    const hub=b.stapel(0,1.13,15,o.platte||8),c=b.rohr(null,null,.005,M.seil),B=new T.Group();b.g.add(B);const k=b.g;b.g=B;const W=20*rad;
    b.rohr([-.36,0,0],[.36,0,0],.014,M.hell);for(const s of[1,-1]){b.rohr([s*.36,0,0],[s*(.36+.24*cos(W)),-.24*sin(W),0],.014,M.hell);b.rohr([s*(.36+.02*cos(W)),-.02*sin(W),0],[s*(.36+.24*cos(W)),-.24*sin(W),0],GRIFF,M.griff);b.kugel(.014,M.hell,[s*.36,0,0])}b.rohr([0,0,0],[0,.06,0],.01,M.hell);b.g=k;

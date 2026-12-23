@@ -96,7 +96,7 @@ def uv_hand(U,P): # nur Punkte der Hand, der Rand des linken Beins liegt im selb
     return U
 # Teile zusammensetzen
 F1s,U1s=F1[s1],US[0][s1]; uq,inv=np.unique(F1s.ravel()*len(UQ[0])+U1s.ravel(),return_inverse=True); av,bv=uq//len(UQ[0]),uq%len(UQ[0]); Fq=inv.reshape(-1,4)
-VP=list(Pf[av]);VG=list(fa1[av]);VUV=list(UQ[0][bv]);VW=list(W1[av]);PT=[0]*len(av);VN=list(nF[av]);V2=list(nV[av]);RY=list(np.where(np.abs(P3[av,0])<.31,P3[av,1],9.)); T=Fq[:,[0,1,2,0,2,3]].reshape(-1,3).tolist()
+VP=list(Pf[av]);VG=list(fa1[av]);VUV=list(UQ[0][bv]);VW=list(W1[av]);PT=[0]*len(av);VN=list(nF[av]);V2=list(nV[av]);RY=list(np.where(np.abs(P3[av,0])<.31,SC.nenn(P3[av]),9.)); T=Fq[:,[0,1,2,0,2,3]].reshape(-1,3).tolist()
 dfi=((Pv-Pf)*nF).sum(1); DE=list(dfi[av]); DM=list((Mk[0]@dM0)[av]); DF=list((Mk[0]@dF0)[av]); GRP=list((Mk[0]@GR0)[av]); BL=[np.zeros((len(av),3))];AN=[np.zeros((len(av),3))]
 nskin=len(T); nhaut=len(VP)
 for ST_,k_,Q_,teil_ in((ST1,ks,sh,1),):
