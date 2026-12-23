@@ -4258,7 +4258,7 @@ directLight.color*=gegen;
 #if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF )
 float weicherSchatten(sampler2DShadow m,vec2 g,float st,float bias,float rad,vec4 c){c.xyz/=c.w;c.z+=bias;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;float R=floor(rad/100.);rad-=R*100.;
 	// Wie bei einer echten Studiolampe: Ist der Schattenwerfer einige Zentimeter entfernt, wird der Rand breit und weich (R), sonst bleibt er scharf (rad)
-	vec2 q=R/g,t=rad/g;float s=0.,w=0.,a=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*2.-1.;vec2 v=vec2(a,sqrt(1.-a*a));const mat2 D=mat2(-.5,.866,-.866,-.5),G=mat2(-.7374,.6755,-.6755,-.7374);
+	vec2 q=R/g,t=rad/g;float s=0.,w=0.,a=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*1.2;vec2 v=vec2(cos(a),sin(a));const mat2 D=mat2(-.5,.866,-.866,-.5),G=mat2(-.7374,.6755,-.6755,-.7374);
 	for(int i=0;i<3;i++){w+=2.-texture(m,vec3(c.xy+q*v*1.7,c.z-.0030))-texture(m,vec3(c.xy-q*v.yx*.8,c.z-.0075));v=D*v;}
 	if(w>0.){w=min(1.,w*.27);t=mix(t,q,w)*2.3;c.z-=.0011*w;
 		for(int i=0;i<14;i++){s+=texture(m,vec3(c.xy+t*v*sqrt((float(i)+.5)/14.),c.z));v=G*v;}return mix(1.,s/14.,st);}
