@@ -9,13 +9,13 @@ const ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const mm=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const I={vor:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500" class="l"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M7 4.6v14.8c0 .9 1 1.4 1.7.9l11-7.4c.6-.4.6-1.4 0-1.8l-11-7.4C8 3.200 7 3.700 7 4.600z"/></svg>',zu:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg>',ok:'<svg viewBox="0 0 24 24"><path d="M5 12.500l4.600 4.600L19 7.500" class="l"/></svg>',minus:'<svg viewBox="0 0 24 24"><path d="M6 12h12" class="l"/></svg>',plus:'<svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" class="l"/></svg>',hoch:'<svg viewBox="0 0 24 24"><path d="M12 19V6M6 11.500L12 5.500l6 6" class="l"/></svg>'};
 const heuteTag=()=>new Date().getDay();
-let wahl=null; // anderer Tag der Woche
+let wahl=null,wo=0; // anderer Tag, in welcher Woche (0 = diese)
 const jetztTag=()=>wahl??heuteTag();
 const ohne=t=>D.ohne(tagDerWoche(t)),plan=t=>tagPlan(t,ohne(t));
 // Das naechste Training ab morgen: Plan, ohne Studio?, Wochentag, wie viele Tage bis dahin
 const naechstes=()=>{const d=new Date();for(let n=1;;n++){d.setDate(d.getDate()+1);const o=D.ohne(D.tag(d)),p=tagPlan(d.getDay(),o);if(p)return[p,o,d.getDay(),n]}};
 const dannText=()=>{const[m,o,w,n]=naechstes();return`${n>1?TAGNAME[w]:'Morgen'}: ${m.typ}${o?'':`, ${m.info}`}.`};
-const dauer=(t,u=plan(t).ueb)=>Math.round(u.reduce((s,id)=>{const p=PLAN[id];if(p.art=='lauf')return s+p.minuten*60;const w=satzZeit(p);return s+D.saetze(id)*(w+p.pause)+50},0)/300)*5;
+const dauer=(t,u=plan(t).ueb)=>{const mo=D.ausTag(tagDerWoche(1));return Math.round(u.reduce((s,id)=>{const p=PLAN[id];if(p.art=='lauf')return s+p.minuten*60;const w=satzZeit(p);return s+D.saetze(id,mo)*(w+p.pause)+50},0)/300)*5};
 
 /* ---------- Buehne ---------- */
 const canvas=$('#buehne'),lay=$('#linien'),halter=$('#halter');let B,bereit;
@@ -38,19 +38,22 @@ canvas.addEventListener('webglcontextlost',()=>setTimeout(retten,6000));
 function retten(){if(!B.verloren||document.hidden)return;try{const k='apex.neu';if(Date.now()-(+sessionStorage.getItem(k)||0)<12e4)return;sessionStorage.setItem(k,Date.now());location.reload()}catch{}}
 
 /* ---------- Start ---------- */
-let lauf=null,reihe=null; // lauf = laufendes Training
+let lauf=null,reihe=null,stehtAm; // lauf = laufendes Training, stehtAm = Tag, an dem die Startseite aufgebaut wurde
+const heim=()=>{wahl=null;wo=0;start()},ruht=()=>!lauf&&!$('#start').hidden&&!$('#start details[open]')&&$('#tb').hidden;
+// Lag die App ueber Nacht offen, zeigt sie sonst noch gestern
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stehtAm!=D.tag()&&ruht())heim()});
 function start(){
-  if(D.daten().laufend&&Date.now()-zuletzt(D.daten().laufend)>5*36e5)offenSichern();const t=jetztTag();D.laufStellen(tagDerWoche(t));const p=plan(t),off=D.daten().laufend,[mp,mo0,mw,mn]=naechstes();$('#start').hidden=false;$('#training').hidden=true;$('#figur').hidden=$('#muskeln').hidden=true;figurAn=false;$('#fertig').hidden=true;$('#start .held').prepend(halter);lauf=null;document.body.className=document.body.className.replace(/\btrain\b/,'');wachAus();
+  if(D.daten().laufend&&Date.now()-zuletzt(D.daten().laufend)>5*36e5)offenSichern();const t=jetztTag();stehtAm=D.tag();D.laufStellen(tagDerWoche(t,Math.min(wo,1)));const p=plan(t),off=D.daten().laufend,[mp,mo0,mw,mn]=naechstes();$('#start').hidden=false;$('#training').hidden=true;$('#figur').hidden=$('#muskeln').hidden=true;figurAn=false;$('#fertig').hidden=true;$('#start .held').prepend(halter);lauf=null;document.body.className=document.body.className.replace(/\btrain\b/,'');wachAus();
   const erledigt=p&&D.daten().sitzungen.some(s=>s.tag==tagDerWoche(t)&&s.wt==t);
-  $('#wann').textContent=(t==heuteTag()?`Heute, ${TAGNAME[t]}`:TAGNAME[t])+(erledigt?' · geschafft':'');
-  if(p){$('#titel').textContent=p.typ;$('#info').textContent=`${p.info}\n${p.ueb.length>1?`${p.ueb.length} Übungen · `:''}ca. ${dauer(t)} Min${ohne(t)?' · ohne Studio':D.leicht()?' · leichte Woche':''}`}
+  $('#wann').textContent=(wo?`${TAGNAME[t]}, ${datum(tagDerWoche(t))}`:t==heuteTag()?`Heute, ${TAGNAME[t]}`:TAGNAME[t])+(erledigt?' · geschafft':'');
+  if(p){$('#titel').textContent=p.typ;$('#info').textContent=`${p.info}\n${p.ueb.length>1?`${p.ueb.length} Übungen · `:''}ca. ${dauer(t)} Min${ohne(t)?' · ohne Studio':D.leicht(D.ausTag(tagDerWoche(1)))?' · leichte Woche':''}`}
   else{$('#titel').textContent=t==heuteTag()?'Heute frei':'Frei';$('#info').textContent=`${ohne(t)?'Lust auf mehr? Eine Stunde spazieren ist ideal.':'Erholung gehört dazu.'} ${dannText()}`}
-  const k=$('#los');k.hidden=!p;const mitten=!!(off&&off.wt==t&&off.tag==tagDerWoche(t)&&!!off.ohne==ohne(t)),fertig=erledigt&&!mitten;k.innerHTML=mitten?I.play+'Weiter trainieren':fertig?'Muskeln dieser Woche':I.play+'Training starten';k.onclick=()=>fertig?TB.woche():training(t,0);
-  const kz=$('#kurz');kz.hidden=mitten||!p&&!D.daten().sitzungen.length;kz.textContent=!p?'Muskeln dieser Woche ansehen':fertig?'Noch einmal trainieren':`${ohne(t)&&PLAN[p.ueb[0]].art=='lauf'?'Kein Laufwetter? Core':'Wenig Zeit oder Lust? Kurz'} in ${dauer(t,kurzPlan(t,ohne(t)))} Min`;kz.onclick=()=>!p?TB.woche():training(t,0,fertig?0:1);
-  const mo=W.moment(p,{fertig:erledigt||t!=heuteTag(),wochen:wochen(),min:p?dauer(t):0,ohne:ohne(t)});{const e=$('#moment');e.hidden=!mo;if(Array.isArray(mo)){const q=document.createElement('span'),w=document.createElement('small');q.lang='en';q.textContent=mo[1]?`„${mo[0]}“`:mo[0];w.textContent=mo[1]||'';e.replaceChildren(...mo[1]?[q,w]:[q])}else e.textContent=mo}
+  const k=$('#los');k.hidden=!p||wo>0;const mitten=!!(off&&off.wt==t&&off.tag==tagDerWoche(t)&&!!off.ohne==ohne(t)),fertig=erledigt&&!mitten;k.innerHTML=mitten?I.play+'Weiter trainieren':fertig?'Muskeln dieser Woche':I.play+'Training starten';k.onclick=()=>fertig?TB.woche():training(t,0);
+  const kz=$('#kurz');kz.hidden=mitten||!p&&!D.daten().sitzungen.length;kz.textContent=!p?'Muskeln dieser Woche ansehen':fertig?'Noch einmal trainieren':`${ohne(t)&&PLAN[p.ueb[0]].art=='lauf'?'Kein Laufwetter? Core':'Wenig Zeit oder Lust? Kurz'} in ${dauer(t,kurzPlan(t,ohne(t)))} Min`;kz.onclick=()=>!p?TB.woche():training(t,0,fertig?0:1);if(wo){kz.hidden=false;kz.textContent='Zurück zu heute';kz.onclick=heim}
+  const mo=wo?null:W.moment(p,{fertig:erledigt||t!=heuteTag(),wochen:wochen(),min:p?dauer(t):0,ohne:ohne(t)});{const e=$('#moment');e.hidden=!mo;if(Array.isArray(mo)){const q=document.createElement('span'),w=document.createElement('small');q.lang='en';q.textContent=mo[1]?`„${mo[0]}“`:mo[0];w.textContent=mo[1]||'';e.replaceChildren(...mo[1]?[q,w]:[q])}else e.textContent=mo}
   const ids=(p||mp).ueb;$('#ueb-titel').textContent=p?'Übungen':mn>1?TAGNAME[mw]:'Morgen';
   $('#regal').innerHTML=ids.map((id,i)=>{const q=PLAN[id];return`<button class="karte" data-i="${i}"><span class="bild"><img src="bilder/${id}.webp" alt="" loading="lazy" width="640" height="400"></span><b>${esc(q.name)}</b><small>${esc(q.kurz||zeile(id))}</small></button>`}).join('');
-  $('#regal').onclick=e=>{const b=e.target.closest('.karte');if(b){if(D.daten().laufend)D.daten().laufend.kurz=0;p?training(t,+b.dataset.i):training(mw,+b.dataset.i,0,mo0,vorziehTag(mw,mo0,mn))}};
+  $('#regal').onclick=e=>{const b=e.target.closest('.karte');if(b&&wo){zeige(ids[+b.dataset.i]);scrollTo({top:0,behavior:ruhig?'auto':'smooth'})}else if(b){if(D.daten().laufend)D.daten().laufend.kurz=0;p?training(t,+b.dataset.i):training(mw,+b.dataset.i,0,mo0,vorziehTag(mw,mo0,mn))}};
   woche();schritte();stand();sicherungStand();ohneStand();KS.karte();
   // Am freien Tag steht die Figur da und zeigt, was diese Woche trainiert wurde
   if(!p&&D.daten().sitzungen.length)wocheHeld();else zeige((p?ohne(t):mo0)?ids[0]:ids.find(i=>PLAN[i].art!='lauf')||ids[0]);scrollTo(0,0)}
@@ -58,13 +61,22 @@ function start(){
 const vorziehTag=(w,o,n)=>{const h=heuteTag()||7,x=tagDerWoche(w);return h+n<7||!o&&w==1&&!D.daten().sitzungen.some(s=>s.tag==x)?x:D.tag()};
 function wocheHeld(){bereit.then(()=>{groesse();B.linienAn=false;B.zeige('stand',{dauer:ruhig?0:2600});B.karte({karte:farbkarte(wochenSaetze(D)),von:[150,6,2.7],bis:[196,7,2.35],ziel:[0,1.20,0],dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
 const zeile=id=>{const p=PLAN[id],s=D.letzter(id);if(p.art=='lauf')return D.kurz(p,s);const g=D.gewicht(p,[...new Set(s.map(x=>x[0]))].join(' / '));return[D.kurz(p,s),g].filter(Boolean).join(' · ')};
-const tagDerWoche=t=>{const m=D.montag();m.setDate(m.getDate()+(t+6)%7);return D.tag(m)};
-function woche(){const h=heuteTag(),S=D.daten().sitzungen;let n=0;
-  $('#woche').innerHTML=[1,2,3,4,5,6,0].map(t=>{const d=tagDerWoche(t),p=plan(t),e=S.find(s=>s.tag==d&&(s.wt==t||!p)),ok=!!e,typ=(p||e&&tagPlan(e.wt,e.ohne))?.typ;n+=ok;return`<button class="tag${ok?' ok':''}${t==h?' heute':''}${t==jetztTag()?' an':''}${p||ok?'':' frei'}"${p||ok||t==h?'':' disabled'} data-t="${t}" aria-label="${TAGNAME[t]}, ${D.ausTag(d).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}, ${esc(typ||'frei')}${ok?', erledigt':''}"><i></i><span>${TAGNAME[t].slice(0,2)}</span><time datetime="${d}">${+d.slice(8)}.${+d.slice(5,7)}.</time><em>${esc((typ||'Frei').replace(/ \+ .*/,''))}</em></button>`}).join('');
-  $('#woche').onclick=e=>{const b=e.target.closest('.tag');if(b){wahl=+b.dataset.t==h?null:+b.dataset.t;start()}};
+const tagDerWoche=(t,w=wo)=>{const m=D.montag();m.setDate(m.getDate()+(t+6)%7+7*w);return D.tag(m)};
+const datum=t=>D.ausTag(t).toLocaleDateString('de-DE',{day:'numeric',month:'long'});
+// Wochenbalken zum Wischen, je Woche eine Seite: zurueck bis zum ersten Eintrag, ein halbes Jahr voraus
+let sicht=0; // Woche, die gerade im Balken zu sehen ist
+function woche(zeig=wo){const h=heuteTag(),S=D.daten().sitzungen,E=$('#woche'),zur=S.length?Math.max(0,Math.round((D.montag()-D.montag(D.ausTag(S[0].tag)))/6048e5)):0;
+  const feld=(k,t)=>{const d=tagDerWoche(t,k),p=tagPlan(t,D.ohne(d)),e=S.find(s=>s.tag==d&&(s.wt==t||!p)),heut=!k&&t==h,typ=(e?tagPlan(e.wt,e.ohne):p)?.typ;return`<button class="tag${e?' ok':''}${heut?' heute':''}${k==wo&&t==jetztTag()?' an':''}${p||e?'':' frei'}"${heut||e||p&&k>=0?'':' disabled'} data-t="${t}" aria-label="${TAGNAME[t]}, ${datum(d)}, ${esc(typ||'frei')}${e?', erledigt':''}"><i></i><span>${TAGNAME[t].slice(0,2)}</span><time datetime="${d}">${+d.slice(8)}.${+d.slice(5,7)}.</time><em>${esc((typ||'Frei').replace(/ \+ .*/,''))}</em></button>`};
+  E.innerHTML=Array.from({length:zur+27},(_,i)=>`<div data-k="${i-zur}">${[1,2,3,4,5,6,0].map(t=>feld(i-zur,t)).join('')}</div>`).join('');
+  const kopf=k=>{sicht=k;[...E.children].forEach((x,i)=>x.ariaHidden=i-zur!=k);const n=E.children[k+zur].querySelectorAll('.ok').length,soll=Math.max(n,wochenPlan(D,D.ausTag(tagDerWoche(1,k))).length),wf=k?0:wochen(),folge=wf>1?`${wf} Wochen in Folge dabei`:'';
+    $('#woche-titel').textContent=!k?'Diese Woche':k==1?'Nächste Woche':k==-1?'Letzte Woche':k>0?`In ${k} Wochen`:`Vor ${-k} Wochen`;$('#woche-heute').hidden=!k&&!wo;
+    $('#woche-info').textContent=k>0?`${soll} Trainings geplant`:n||k?`${n} von ${soll} geschafft${folge&&' · '+folge}`:folge||'Jedes Training legt eine Platte auf.'};
+  zeig=Math.max(zeig,-zur);E.scrollLeft=(zeig+zur)*E.clientWidth;kopf(zeig);
+  E.onscroll=()=>{const k=Math.round(E.scrollLeft/E.clientWidth)-zur;if(k!=sicht&&E.children[k+zur])kopf(k)};
+  $('#woche-heute').onclick=()=>wo?heim():E.scrollTo({left:zur*E.clientWidth,behavior:ruhig?'auto':'smooth'});
+  E.onclick=e=>{const b=e.target.closest('.tag');if(!b)return;const k=+b.parentNode.dataset.k,t=+b.dataset.t;if(k<0){const d=tagDerWoche(t,k);return TB.eintrag(S.find(s=>s.tag==d))}wo=k;wahl=!k&&t==h?null:t;start()};
   {const w=wochenSaetze(D),f=w.g.filter(x=>x.ist>=x.soll*.9).length,N=S.length;$('#zur-woche small').textContent=f?`${f} von ${w.g.length} Muskelgruppen sind für diese Woche fertig`:w.g.some(x=>x.ist)?'Was schon dran war und was noch fehlt':'Füllt sich mit jedem Training';$('#zum-buch small').textContent=N?`${N} ${N==1?'Einheit':'Einheiten'}, zum Ansehen und Ändern`:'Noch leer';
-    const g=D.kilos().at(-1),vor=g&&Math.round((D.ausTag(D.tag())-D.ausTag(g.tag))/864e5);$('#zur-waage small').textContent=!g?'Zeigt dir, ob du genug isst, um Muskeln aufzubauen':vor<1?'Heute eingetragen':vor==1?'Gestern eingetragen':`Zuletzt vor ${vor} Tagen`}
-  const wf=wochen();$('#woche-info').textContent=n?`${n} von ${Math.max(n,wochenPlan(D).length)} geschafft${wf>1?` · ${wf} Wochen in Folge dabei`:''}`:wf>1?`${wf} Wochen in Folge dabei`:'Jedes Training legt eine Platte auf.'}
+    const g=D.kilos().at(-1),vor=g&&Math.round((D.ausTag(D.tag())-D.ausTag(g.tag))/864e5);$('#zur-waage small').textContent=!g?'Zeigt dir, ob du genug isst, um Muskeln aufzubauen':vor<1?'Heute eingetragen':vor==1?'Gestern eingetragen':`Zuletzt vor ${vor} Tagen`}}
 // Eine Woche zaehlt ab 4 Einheiten, ohne Studio ab 2: ein verpasster Tag kostet nichts.
 function wochen(){const z={},o=new Set();D.daten().sitzungen.forEach(s=>{const k=D.tag(D.montag(D.ausTag(s.tag)));(z[k]??=new Set()).add(s.tag);if(s.ohne)o.add(k)});const m=D.montag(),voll=k=>(z[k]?.size||0)>=(o.has(k)?2:4);let n=voll(D.tag(m))?1:0;for(;;){m.setDate(m.getDate()-7);if(voll(D.tag(m)))n++;else return n}}
 function schritte(){const ids=[...new Set([...(plan(jetztTag())?.ueb||[]),...Object.values(D.ohne()?OHNE:TAGE).flatMap(t=>t.ueb)])],r=ids.map(id=>[id,D.schritt(id)]).filter(x=>x[1]),an=D.leicht(),n=an?0:W.leichtDran();$('#s-schritte').hidden=!r.length&&!an&&!n;
@@ -164,7 +176,7 @@ const zuletzt=l=>Math.max(l.beginn,...Object.values(l.ueb).flatMap(z=>[z.an||0,.
 // Vergessen zu beenden: die geschafften Saetze landen trotzdem im Tagebuch
 function offenSichern(){const d=D.daten(),l=d.laufend;if(!l)return;const{U,s}=einheitAus(l,zuletzt(l));d.laufend=null;if(Object.keys(U).length)D.eintragen(s);D.sichern()}
 function abschluss(){const l=lauf,d=D.daten(),ganz=liste(l).every(komplett);timerAus();const{U,neu,s:neuS}=einheitAus(l,Date.now());d.laufend=null;D.sichern();if(!Object.keys(U).length){clearInterval(reihe);return start()}D.eintragen(neuS);navigator.storage?.persist?.().catch(()=>{});
-  const n=new Set(d.sitzungen.filter(s=>s.tag>=tagDerWoche(1)).map(s=>s.wt)).size;lauf=null;wachAus();B.halt();clearInterval(reihe);
+  const n=new Set(d.sitzungen.filter(s=>s.tag>=tagDerWoche(1,0)).map(s=>s.wt)).size;lauf=null;wachAus();B.halt();clearInterval(reihe);
   $('#training').hidden=true;$('#fertig').hidden=false;document.body.classList.remove('train');scrollTo(0,0);
   const N=Math.max(n,wochenPlan(D).length);$('#stapel').innerHTML=Array.from({length:N},(_,i)=>`<i class="${N-i<n?'da':N-i==n?'da neu':''}"></i>`).join('');
   $('#f-titel').textContent=`${tagPlan(l.wt,l.ohne).typ} ist drin.`;$('#f-text').textContent=`Einheit ${n} von ${N} diese Woche.`;$('#f-weg').textContent=W.bilanz(neuS);
@@ -172,7 +184,7 @@ function abschluss(){const l=lauf,d=D.daten(),ganz=liste(l).every(komplett);time
   $('#f-morgen').textContent=dannText();
   // Zu frueh beendet? Ein Tipp holt das Training zurueck.
   const w=$('#f-doch');w.hidden=ganz;w.onclick=()=>{D.austragen(neuS);D.daten().laufend=l;training(l.wt,l.i,l.kurz,!!l.ohne,l.tag)}}
-$('#f-ok').onclick=()=>{wahl=null;start()};
+$('#f-ok').onclick=()=>heim();
 $('#zu').onclick=()=>{timerAus();clearInterval(reihe);const l=lauf;if(l&&!Object.keys(l.ueb).some(id=>l.ueb[id].ok||l.ueb[id].an||l.ueb[id].vor||l.ueb[id].s?.some(x=>x.ok))){D.daten().laufend=null;D.sichern()}else if(l){l.zu=1;D.sichern()}start()};
 $('#beenden').onclick=()=>lauf&&abschluss();
 
@@ -180,7 +192,7 @@ $('#beenden').onclick=()=>lauf&&abschluss();
 const KS=koerperSeite({B,D,ruhig,zumStart:()=>start(),zeigeFigur(){figurAn=true;$('#start').hidden=true;$('#figur').hidden=false;$('#figur').prepend(halter);scrollTo(0,0);geste();
   bereit.then(()=>{groesse();B.zoom=1.06;B.linienAn=false;B.zeige('stand',{dauer:ruhig?0:2200});B.los()})}});
 
-const TB=tagebuch({B,D,ruhig,bereit,zurStart:()=>start(),neuMalen(){woche();schritte();stand();if(lauf)notiz();},zeige(){figurAn=true;bereit.then(()=>{groesse();B.zoom=1.06;B.linienAn=true;B.los()})}});
+const TB=tagebuch({B,D,ruhig,bereit,zurStart:()=>start(),neuMalen(){woche(sicht);schritte();stand();if(lauf)notiz();},zeige(){figurAn=true;bereit.then(()=>{groesse();B.zoom=1.06;B.linienAn=true;B.los()})}});
 $('#zur-woche').onclick=()=>TB.woche();$('#zum-buch').onclick=()=>TB.buch();$('#zur-waage').onclick=()=>TB.waage();
 
 /* ---------- Ton, Bildschirm wach halten, Sichern ---------- */
@@ -219,7 +231,7 @@ let lock;async function wach(){if(!lauf)return;try{lock=await navigator.wakeLock
 // Ohne Studio: Ferien oder Reise, bis zu einem Tag
 function ohneStand(){const b=D.ohneBis(),f=x=>D.ausTag(x).toLocaleDateString('de-DE',{day:'numeric',month:'long'}),e=$('#o-bis');$('#o-stand').textContent=b?`Eingeschaltet bis ${f(b)}`:'Laufen und Core für Ferien und Reisen';e.min=D.tag();if(b)e.value=b;else if(!e.value||e.value<e.min){const x=new Date();x.setDate(x.getDate()+7);e.value=D.tag(x)}$('#o-an').textContent=b?(e.value==b?'Ausschalten':'Datum übernehmen'):'Einschalten'}
 $('#o-bis').onchange=()=>{const b=D.ohneBis();$('#o-an').textContent=b?($('#o-bis').value==b?'Ausschalten':'Datum übernehmen'):'Einschalten'};
-$('#o-an').onclick=()=>{const v=$('#o-bis').value,b=D.ohneBis();if(!v||v<D.tag())return $('#o-info').textContent='Bitte einen Tag ab heute wählen.';D.ohneSetzen(b==v?null:v);$('#o-info').textContent='';wahl=null;$('#o-teil').open=false;start()};
+$('#o-an').onclick=()=>{const v=$('#o-bis').value,b=D.ohneBis();if(!v||v<D.tag())return $('#o-info').textContent='Bitte einen Tag ab heute wählen.';D.ohneSetzen(b==v?null:v);$('#o-info').textContent='';$('#o-teil').open=false;heim()};
 $('#b-kopie').onclick=async e=>{const t=D.sicherung();$('#b-text').value=t;try{await navigator.clipboard.writeText(t);gesichert();$('#b-info').textContent='Kopiert. Leg den Text zum Beispiel in deine Notizen.'}catch{$('#b-text').select();$('#b-info').textContent='Bitte den markierten Text kopieren.'}};
 // Laden ersetzt alles: erst zeigen, was kommt und was geht, dann ein zweites Mal tippen
 let bereitText=null;const ladeKnopf=$('#b-laden'),ladeAus=()=>{bereitText=null;ladeKnopf.textContent='Datei laden';ladeKnopf.classList.remove('warn')};
@@ -231,7 +243,7 @@ $('#b-datei').onclick=async()=>{const t=D.sicherung(),n=`Apex Sicherung ${D.tag(
 function sicherungStand(){const d=D.daten(),n=d.sitzungen.length,neu=d.gesichert?d.sitzungen.filter(s=>s.tag>d.gesichert).length:n;$('#b-stand').textContent=!n?'':!neu?'Alles gesichert':d.gesichert?`${neu} ${neu==1?'Einheit':'Einheiten'} seit der letzten Sicherung`:'Noch keine Sicherung';$('#b-teil').classList.toggle('faellig',neu>=12)}
 if('serviceWorker'in navigator&&/github\.io$|^localhost$/.test(location.hostname)){
   // Neue Fassung: beim Oeffnen und bei jeder Rueckkehr nachsehen, im Hintergrund laden, nur auf der Startseite wechseln
-  const alt=!!navigator.serviceWorker.controller;let neu=false;const wechsel=()=>{if(neu&&!lauf&&!$('#start').hidden&&!$('#start details[open]')&&$('#tb').hidden)location.reload()};
+  const alt=!!navigator.serviceWorker.controller;let neu=false;const wechsel=()=>{if(neu&&ruht())location.reload()};
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){wechsel();r.update().catch(()=>{})}})).catch(()=>{});
   navigator.serviceWorker.ready.then(r=>{sw=r;alarmStand()});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(alt)neu=true;wechsel()});

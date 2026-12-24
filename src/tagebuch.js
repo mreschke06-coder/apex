@@ -113,4 +113,4 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
     bereit.then(()=>B.karte({karte,von:neu?kam.von:alt,bis:z,ziel:zi,ziel0:neu?zi:altZ,linien:g?g[1].slice(0,3):[],haupt:g&&voll(w.g[gew])?g[1]:[],dauer:ruhig?0:neu?2200:1100}));lage=z;ziel0=zi}
   $('#m-liste').onclick=e=>{const b=e.target.closest('button');if(!b)return;gew=gew==+b.dataset.i?-1:+b.dataset.i;wocheMalen()};
   $('#m-vor').onclick=()=>{rueck++;wocheMalen()};$('#m-nach').onclick=()=>{rueck--;wocheMalen()};$('#m-zu').onclick=()=>{seite.hidden=true;zurStart()};
-  return{verlauf:id=>auf(PLAN[id].name,()=>verlauf(id)),buch:()=>auf('Tagebuch',buch),waage:()=>{wahl=null;auf('Gewicht',waage)},woche,offen:()=>!box.hidden}}
+  return{verlauf:id=>auf(PLAN[id].name,()=>verlauf(id)),buch:()=>auf('Tagebuch',buch),eintrag:s=>{an=null;auf(langTag(s.tag),()=>einheit(s))},waage:()=>{wahl=null;auf('Gewicht',waage)},woche,offen:()=>!box.hidden}}
