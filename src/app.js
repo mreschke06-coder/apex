@@ -223,6 +223,11 @@ function alarm(t,b){if(ac){const t0=ac.currentTime+.02;[0,.16,.32,.95,1.11,1.27]
   const e=$('#alarm');e.className='';void e.offsetWidth;e.className='an';e.onanimationend=()=>{e.className=''};melde(t,b)}
 function alarmStand(){const k=kannMit(),zu=k&&Notification.permission=='denied',an=mitAn();$('#a-stand').textContent=an?'Ton, Leuchten und Mitteilung':'Ton und Leuchten';$('#a-an').hidden=!k||zu;$('#a-an').textContent=an?'Mitteilung ausschalten':'Mitteilung einschalten';$('#a-info').textContent=zu?'Mitteilungen sind gesperrt. Erlaube sie in den iPhone-Einstellungen unter Mitteilungen, Apex.':''}
 $('#a-an').onclick=async()=>{ton(true);if(mitAn())mitWahl(0);else{let p='denied';try{p=await Notification.requestPermission()}catch{}if(p=='granted'){mitWahl(1);alarm('Pause vorbei','So meldet sich Apex ab jetzt.')}}alarmStand()};
+// Sperrbildschirm: das darf nur die Uhr-App. Ein Kurzbefehl, den man selbst anlegt, startet dort den Timer. Geht nur vom Home-Bildschirm eines iPhones aus.
+const UHR='apex.uhr',uhrLink=s=>`shortcuts://run-shortcut?name=${encodeURIComponent('Apex Pause')}&input=text&text=${s}`;
+function uhrStand(){let an=false;try{an=localStorage.getItem(UHR)=='1'}catch{}const da=navigator.standalone===true;$('#a-uhr').hidden=!da;$('#t-uhr').hidden=!(da&&an);$('#a-uhr-an').textContent=an?'Knopf in der Pause ausblenden':'Knopf in der Pause zeigen';return an}
+$('#a-uhr-test').href=uhrLink(30);$('#a-uhr-an').onclick=()=>{try{localStorage.setItem(UHR,uhrStand()?0:1)}catch{}uhrStand()};uhrStand();
+$('#t-uhr').onclick=e=>{if(uhr)e.currentTarget.href=uhrLink(Math.max(1,Math.ceil((uhr.ende-Date.now())/1000)));else e.preventDefault()};
 $('#a-test').onclick=()=>{ton(true);alarm('Pause vorbei','Nur ein Test.')};alarmStand();
 // Nach Anruf, Sperren oder App-Wechsel haelt das iPhone den Ton an
 const tonWeiter=()=>{if(lauf&&ac&&ac.state!='running'&&!document.hidden)ac.resume().catch(()=>{})};document.addEventListener('visibilitychange',tonWeiter);document.addEventListener('pointerdown',tonWeiter);
