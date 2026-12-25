@@ -12,7 +12,7 @@ const ease=t=>t*t*(3-2*t), glatt=t=>t<0?0:t>1?1:t*t*t*(t*(6*t-15)+10), rad=Math.
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }','vec3 CustomToneMapping(vec3 color){return mix(ACESFilmicToneMapping(color),AgXToneMapping(color*1.30),.22);}');
 // Wo die Figur ihrer Hand oder dem Gewicht nachschaut
 // Griff, Seil oder Matte dicht am Kopf: hier dreht er ihn kaum
-const ENG=new Set(['facepull','schulterdruecken','latzug','trizeps','trizepsKopf','deadbug','beinheben','sideplank']);
+const ENG=new Set(['facepull','schulterdruecken','latzug','trizeps','trizepsKopf','deadbug','beinheben','sideplank','hueftheber','unterarmstuetz']);
 const SIEHT={curls:'L',hammercurls:'L',seitheben:'L',russiantwist:'L'};
 const STUFEN=[3,2.6,2.25,2,1.75,1.5,1.3];
 export const PHASEN={brustpresse:['Drücken','Halten','Zurück'],std:['Ziehen','Halten','Zurück']};
@@ -93,7 +93,7 @@ export class Buehne{
       if(!best)continue;m.s=best.s;const p=best.p.clone().project(this.cam);m.px=(p.x*.5+.5)*w;m.py=(-p.y*.5+.5)*h;m.ok=best.zu>(this.gemeldet?.02:-.35);(m.px<w*.5?li:re).push(m)}
     // Ausgleichen, damit nie alle auf einer Seite stehen
     const ver=(A,B)=>{while(A.length>B.length+1){A.sort((a,b)=>Math.abs(a.px-w/2)-Math.abs(b.px-w/2));B.push(A.shift())}};ver(li,re);ver(re,li);
-    const o=this.rand||{oben:90,unten:h*.55};for(const[S,seite]of[[li,0],[re,1]]){S.sort((a,b)=>a.py-b.py);let y=o.oben;const n=S.length;S.forEach((m,i)=>{let zy=Math.max(y,Math.min(m.py-14,o.unten-(n-i)*30));y=zy+30;m.y=m.y==null?zy:m.y+(zy-m.y)*zieht;const bw=m.bw||(m.bw=m.e.offsetWidth),x=seite?w-16-bw:16,xe=seite?x-6:x+bw+6;
+    const o=this.rand||{oben:90,unten:h*.55};for(const[S,seite]of[[li,0],[re,1]]){S.sort((a,b)=>a.py-b.py);let y=o.oben;const n=S.length;S.forEach((m,i)=>{let zy=Math.max(y,Math.min(m.py-(this.u.hoch||14),o.unten-(n-i)*30));y=zy+30;m.y=m.y==null?zy:m.y+(zy-m.y)*zieht;const bw=m.bw||(m.bw=m.e.offsetWidth),x=seite?w-16-bw:16,xe=seite?x-6:x+bw+6;
       m.e.style.transform=`translate3d(${x}px,${(m.y-10).toFixed(2)}px,0)`;m.li.setAttribute('d',`M${xe} ${m.y.toFixed(2)} L${xe+(seite?-10:10)} ${m.y.toFixed(2)} L${m.px.toFixed(1)} ${m.py.toFixed(1)}`);m.pu.setAttribute('cx',m.px);m.pu.setAttribute('cy',m.py);const op=sicht&&m.ok?1:0;if(op!==m.s2){m.s2=op;m.e.style.opacity=op;m.li.parentNode.style.opacity=op}})}}
   // Leben: Atmung gegen die Last (ausatmen beim Druecken/Ziehen), Blick bleibt ruhig, kleinste Ausgleichsbewegungen
   leben(P,A,dt){if(this.fest!=null||this.ruhig)return P;const u=this.u,z=this.lz=(this.lz||0)+dt,sn=Math.sin,lauf=!!u.lauf,frei=u.pendel||u.halten||lauf||u.wechsel;

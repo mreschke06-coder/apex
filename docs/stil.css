@@ -126,3 +126,5 @@ body:before,.gross>header:after{content:"";position:fixed;inset:0 0 auto;height:
 /* Breite Bildschirme und iPhone quer: Text links, Figur rechts, Abstand zur Kamera-Aussparung */
 @media(min-width:760px){:root{--rand:max(48px,calc(env(safe-area-inset-left,0px) + 6px))}#kurz{width:max-content}.held-text #moment{max-width:23em}.held-text:before{content:none}.held:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(24,22,20,.78),rgba(24,22,20,.5) 28%,transparent 56%),linear-gradient(transparent 42%,rgba(24,22,20,.8) 78%,rgba(24,22,20,.86))}#training header,.schau>header{left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px))}}
 @media(min-width:600px) and (max-height:520px){:root{--held:78svh}.held h1{font-size:44px}.held #info{margin-top:6px}.marke-oben{display:none}}
+/* Empfehlung in der Uebung: eine Zeile unter dem Ziel, der Grund klappt auf */
+#u-rat summary{min-height:44px;margin:-4px 0 -8px;font-size:16px;line-height:1.25}#u-rat details p{margin:4px 0 10px}#u-rat .neben{width:100%}#u-zurueck .textknopf{display:block}#u-zurueck u{text-underline-offset:3px}

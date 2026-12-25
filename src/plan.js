@@ -16,9 +16,15 @@ export const PLAN={
  beinheben:{name:'Leg Raises',saetze:3,von:15,bis:15,pause:60,art:'koerper',extra:1,stand:S(3,0,15),tipp:'Nur so tief absenken, wie der Rücken am Boden bleibt. Gewicht zwischen die Füße klemmen.'},
  russiantwist:{name:'Russian Twists',saetze:3,von:20,bis:20,pause:45,art:'koerper',extra:1,stand:S(3,0,20),tipp:'Hantel mit beiden Händen halten und aus dem Oberkörper drehen.'},
  sideplank:{name:'Side Plank',saetze:2,von:60,bis:60,pause:30,art:'zeit',stand:S(2,0,60),zusatz:'je Seite',tipp:'Ellenbogen unter die Schulter, Hüfte oben halten.'},
+ // Die naechsten zwei stehen nur im Plan, wenn die Empfehlung uebernommen ist, siehe RAT
+ unterarmstuetz:{name:'Langer Unterarmstütz',saetze:2,von:20,bis:20,auf:5,max:40,pause:90,art:'zeit',stand:S(2,0,20),tipp:'Ellenbogen ein Stück vor die Schultern, Po anspannen, Becken nach hinten kippen.'},
+ hueftheber:{name:'Side Plank Hüftheber',saetze:2,von:10,bis:15,max:15,pause:45,art:'koerper',stand:S(2,0,10),zusatz:'je Seite',tipp:'Hüfte langsam fast bis zur Matte senken, dann hoch, bis der Körper gerade ist.'},
  // Dauer, Tempo und Runden setzt speicher.js jede Woche neu, siehe laufPlan
  laufen:{name:'Lockerer Lauf',art:'lauf',minuten:30,zuegig:0,phasen(){const z=this.zuegig;return z?[['Locker',(this.minuten-z)*60],['Zügig',z*60]]:[['Laufen',this.minuten*60]]},get kurz(){return this.zuegig?`${this.minuten} Min · die letzten ${this.zuegig} zügig, Puls um 160`:`${this.minuten} Min · Puls um 140, ganze Sätze gehen`}},
- intervalle:{name:'Intervallsprints',art:'lauf',runden:6,get minuten(){return Math.round(20+this.runden*175/60)},phasen:r=>[['Einlaufen',600],...Array.from({length:r},(_,i)=>[['Schnell',25,i+1],['Gehen',150,i+1]]).flat(),['Auslaufen',600]],kurz:'6 bis 10 Runden · 25 s schnell, 2:30 Min gehen'}
+ intervalle:{name:'Intervallsprints',art:'lauf',runden:6,get minuten(){return Math.round(this.phasen(this.runden).reduce((a,x)=>a+x[1],0)/60)},
+  // teile = [Anzahl, 1 fuer 4-Minuten-Teile] aus der Empfehlung, sonst Sprints
+  phasen(r){const[n,vier]=this.teile||[r],je=i=>{if(!this.teile)return[['Schnell',25,`Runde ${i} von ${n}`],['Gehen',150,`Runde ${i} von ${n}`]];const w=`${vier?'Teil':'Block'} ${i} von ${n}`;return[...vier?[['Schnell',240,w]]:Array.from({length:5},()=>[['Locker',30,w],['Mittel',20,w],['Schnell',10,w]]).flat(),...i<n?[['Gehen',vier?180:120]]:[]]};return[['Einlaufen',600],...Array.from({length:n},(_,i)=>je(i+1)).flat(),['Auslaufen',600]]},
+  get kurz(){const t=this.teile;return!t?'6 bis 10 Runden · 25 s schnell, 2:30 Min gehen':t[1]?`${t[0]} × 4 Min · Stufe 7 bis 8 von 10`:`${t[0]} Blöcke 10-20-30 · Stufe 7 von 10`}}
 };
 // Russian Twists sind seit Dezember 2026 raus. Der Eintrag oben bleibt, damit alte Trainings im Tagebuch lesbar sind.
 const core=['deadbug','beinheben','sideplank'];
@@ -38,3 +44,31 @@ export const TAGNAME=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Fre
 // Kurze Version fuer Tage ohne Zeit oder Lust: das Wichtigste, der Rest darf ausfallen
 export const KURZ={1:['brustpresse','seitheben'],2:['latzug','curls'],3:['beinheben','sideplank'],4:['brustpresse','seitheben'],5:['rudern','hammercurls'],6:['beinheben','sideplank']};
 export const kurzPlan=(t,ohne)=>ohne?KURZ[3]:KURZ[t];
+// Empfehlungen aus dem Abgleich mit den Studien. Der Plan bleibt, wie er ist, bis eine in der Uebung uebernommen wird.
+// Schluessel = Uebung mit der Karte (sonst bei), neu = andere Werte, wird = andere Uebungen an dieser Stelle, zurueck = wo man sie zuruecknimmt, ab = erst nach so vielen Einheiten
+const mehr='Mehr Platz, bis die nächste Platte passt.';
+export const RAT={
+ brustpresse:{text:'6 bis 12 Wiederholungen',grund:mehr,neu:{bis:12}},
+ brustpresse4:{bei:'brustpresse',ab:8,text:'ein 4. Satz',grund:'Deine Brust verträgt jetzt etwas mehr. Nur, wenn deine Zahlen zuletzt nicht gefallen sind.',neu:{saetze:4},weg:'4. Satz dazu'},
+ brustpresseEinarm:{text:'diese Übung weglassen',grund:'Vermutlich zu leicht, damit die Sätze zählen. Teste es: Schaffst du in einem Satz 15 oder mehr, dann raus damit.',wird:{brustpresseEinarm:[]},zurueck:'brustpresse',weg:'Einarmige Brustpresse weggelassen'},
+ schulterdruecken:{text:'6 bis 12 Wiederholungen',grund:mehr,neu:{bis:12}},
+ trizeps:{text:'10 bis 15 Wiederholungen',grund:'Erst mehr Wiederholungen, dann mehr Gewicht. Genau 12 bremst dich dabei.',neu:{von:10,bis:15}},
+ trizepsKopf:{text:'10 bis 15 Wiederholungen',grund:'Mit der nächsten Platte sind 12 am Anfang oft zu viel.',neu:{von:10}},
+ seitheben:{text:'12 bis 20 Wiederholungen',grund:'Die nächste Platte ist hier ein großer Sprung. Mehr Wiederholungen bringen dich hin.',neu:{bis:20}},
+ rudern:{text:'8 bis 12 Wiederholungen',grund:'10 bis 12 ist zu eng, wenn du eine Platte mehr nimmst.',neu:{von:8}},
+ facepull:{text:'12 bis 20 Wiederholungen',grund:'Die nächste Platte ist hier ein großer Sprung. Mehr Wiederholungen bringen dich hin.',neu:{bis:20}},
+ curls:{text:'8 bis 12 Wiederholungen',grund:'So hast du Platz, wenn du 1 kg mehr nimmst.',neu:{von:8}},
+ hammercurls:{text:'8 bis 12 Wiederholungen',grund:'So hast du Platz, wenn du 1 kg mehr nimmst.',neu:{von:8}},
+ deadbug:{text:'nur noch zum Aufwärmen',grund:'1 × 8 reicht, denn Dead Bug ist zu leicht, um Muskeln aufzubauen. Dafür kommt der lange Unterarmstütz dazu, der trifft den Bauch härter.',neu:{saetze:1,von:8,bis:8,max:8,zusatz:'je Seite',start:S(1,0,8),tipp:'Ganz langsam, zum Aufwärmen. Unterer Rücken bleibt die ganze Zeit am Boden.'},wird:{beinheben:['beinheben','unterarmstuetz']}},
+ beinheben:{text:'8 bis 12 mit mehr Pause',grund:'Lieber weniger, dafür sauber und schwer. Mit 2 Min Pause hältst du auch im 2. und 3. Satz durch.',neu:{von:8,bis:12,pause:120,start:S(3,0,10),tipp:'Am Ende das Becken einrollen. Nur so tief absenken, wie der Rücken am Boden bleibt. Zu leicht? Erst die Beine gerader, viel später Gewicht.'}},
+ sideplank:{text:'Hüfte heben statt halten',grund:'2 × 10 bis 15 je Seite. Das lässt sich besser steigern als immer länger halten. Bleib dabei ohne Zusatzgewicht.',wird:{sideplank:['hueftheber']},zurueck:'hueftheber'},
+ laufen:{text:'erst bei 40 Min bleiben',grund:'Danach langsam bis 45 Min. Nie länger und schneller zugleich. Der zügige Schluss kommt später dazu, mit 10 und dann 15 Min.',neu:{tipp:'Im Studio-Plan passt montags nach dem Krafttraining freiwillig noch ein kurzer Lauf: 20 Min ganz locker.'}},
+ intervalle:{text:'Blöcke statt Sprints',grund:'Mit Stufe 7 von 10, da gehen noch ein paar Wörter. Nach drei Wochen werden 4-Minuten-Teile daraus. Der Bauch kommt danach.',neu:{name:'Schneller Lauf',tipp:'Starte erst wieder, wenn ein ganzer Satz geht. Zieht es hinten im Oberschenkel, ist für heute Schluss.',technik:['10 Minuten so langsam einlaufen, dass ganze Sätze gehen.','Ein Block sind fünfmal 30 Sekunden locker, 20 mittel und 10 schnell. Später sind es 4-Minuten-Teile in einem Tempo, das du bis zum Schluss hältst. Dazwischen gehst du.','Zu schnell anfangen. Stufe 7 von 10 reicht: Ein paar Wörter gehen noch.']}}
+};
+const LISTEN=[...Object.values(TAGE),...Object.values(OHNE)].map(t=>[t,t.ueb]),KURZ0={...KURZ};
+for(const[k,r]of Object.entries(RAT)){r.bei??=k;r.alt=Object.fromEntries(['seit',...Object.keys(r.neu||{})].map(x=>[x,PLAN[r.bei][x]]))}
+// an = {Schluessel: Tag}. Mit start zaehlen fuer die Vorgabe nur Einheiten ab diesem Tag, alte passen nicht mehr dazu.
+export function ratStellen(an){for(const[k,r]of Object.entries(RAT))Object.assign(PLAN[r.bei],an[k]?{...r.neu,...(r.neu?.start?{seit:an[k]}:{})}:r.alt);
+  const wird=id=>{for(const k in RAT)if(an[k]&&RAT[k].wird?.[id])return RAT[k].wird[id];return[id]};
+  for(const[t,u]of LISTEN){t.ueb=u.flatMap(wird);if(an.intervalle&&u.includes('intervalle'))t.ueb=['intervalle',...t.ueb.filter(x=>x!='intervalle')]}
+  for(const t in KURZ)KURZ[t]=KURZ0[t].map(id=>wird(id)[0]||id)}

@@ -1,5 +1,5 @@
 // Alles bleibt auf dem Geraet.
-import {PLAN,TAGE,tagPlan} from './plan.js';
+import {PLAN,RAT,ratStellen,tagPlan} from './plan.js';
 const K='stetig.v1';let d;
 // STARTWERTE gibt es nur in der privaten Fassung
 const START=typeof STARTWERTE!='undefined'?STARTWERTE:{};
@@ -8,6 +8,7 @@ const leer=()=>({v:1,sitzungen:[],laufend:null});
 const KOPIE='stetig.kopie',ganz=t=>{try{const x=JSON.parse(t);return x?.v==1&&Array.isArray(x.sitzungen)&&x.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s?.tag)&&s.ueb&&typeof s.ueb=='object')?x:null}catch{return null}};
 try{const roh=localStorage.getItem(K);d=ganz(roh);if(!d){if(roh&&roh!='null')localStorage.setItem('stetig.defekt',roh);d=ganz(localStorage.getItem(KOPIE))}}catch{}
 d=d||leer();{const l=d.laufend;if(l&&!(/^\d{4}-\d\d-\d\d$/.test(l.tag)&&tagPlan(l.wt,l.ohne)&&l.ueb&&typeof l.ueb=='object'))d.laufend=null}
+ratStellen(d.rat||{});
 export let haelt=true;
 export const daten=()=>d;
 export function sichern(){try{localStorage.setItem(K,JSON.stringify(d));haelt=true}catch{haelt=false}}
@@ -19,12 +20,21 @@ export function verlauf(id){return d.sitzungen.filter(s=>s.ueb[id]?.length).map(
 // Je Woche mit einem Lauf 3 Min mehr als der laengste der letzten 30 Tage. Ab der fuenften Woche wird das Ende zuegig. Nach 30 Tagen ohne Lauf geht es vorn los.
 export function laufPlan(t=tag()){const mo=montag(ausTag(t)),vor=n=>{const x=new Date(mo);x.setDate(x.getDate()-n);return tag(x)},alle=verlauf('laufen').filter(x=>x.tag<tag(mo)&&x.s[0][1]>=600);
   let kette=[];for(const x of alle){const l=kette.at(-1);if(l&&ausTag(x.tag)-ausTag(l.tag)>31*864e5)kette=[];kette.push(x)}if(kette.length&&kette.at(-1).tag<vor(30))kette=[];
-  const w=new Set(kette.map(x=>tag(montag(ausTag(x.tag))))).size,lang=Math.max(0,...kette.filter(x=>x.tag>=vor(30)).map(x=>Math.round(x.s[0][1]/60))),ziel=w<8?40:w<9?42:45,mehr=lang>35?lang+4:lang?lang+3:0,min=Math.min(ziel,Math.max(30,mehr));
-  return{woche:w+1,min,zuegig:w<4||min<38?0:w<6?10:w<8?20:min-10}}
+  const w=new Set(kette.map(x=>tag(montag(ausTag(x.tag))))).size,lang=Math.max(0,...kette.filter(x=>x.tag>=vor(30)).map(x=>Math.round(x.s[0][1]/60))),r=!!rat().laufen,ziel=r?[40,40,40,40,43,40,43,43][w]||45:w<8?40:w<9?42:45,mehr=lang>35?lang+4:lang?lang+3:0,min=Math.min(ziel,Math.max(30,mehr));
+  return{woche:w+1,min,zuegig:r?(w<6||min<38?0:w<7?10:15):w<4||min<38?0:w<6?10:w<8?20:min-10}}
 // Sprints: nach der Pause mit 6 Runden anfangen, alle drei Wochen eine mehr
-export const sprintPlan=(t=tag())=>{const mo=tag(montag(ausTag(t)));return Math.min(8,6+Math.floor(new Set(verlauf('intervalle').filter(x=>x.tag<mo).map(x=>tag(montag(ausTag(x.tag))))).size/3))};
-export function laufStellen(t){const l=laufPlan(t);PLAN.laufen.minuten=l.min;PLAN.laufen.zuegig=l.zuegig;PLAN.intervalle.runden=sprintPlan(t)}
-export const letzter=id=>{const v=verlauf(id);return v.length?v[v.length-1].s:PLAN[id].stand};
+const sprintWochen=(t,ab='')=>{const mo=tag(montag(ausTag(t)));return new Set(verlauf('intervalle').filter(x=>x.tag<mo&&x.tag>=ab).map(x=>tag(montag(ausTag(x.tag))))).size};
+export const sprintPlan=(t=tag())=>Math.min(8,6+Math.floor(sprintWochen(t)/3));
+// Empfehlung: ab dem Uebernehmen 1 Woche 2 Bloecke, 2 Wochen 3 Bloecke, 2 Wochen 3 x 4 Min, dann 4 x 4 Min
+const teile=t=>[[2,0],[3,0],[3,0],[3,1],[3,1]][sprintWochen(t,rat().intervalle)]||[4,1];
+export function laufStellen(t){const l=laufPlan(t);PLAN.laufen.minuten=l.min;PLAN.laufen.zuegig=l.zuegig;PLAN.intervalle.teile=rat().intervalle?teile(t):null;PLAN.intervalle.runden=PLAN.intervalle.teile?0:sprintPlan(t)}
+// Uebernommene Empfehlungen: Schluessel aus RAT mit dem Tag
+export const rat=()=>d.rat||{};
+export function ratSetzen(k,an){d.rat={...d.rat};if(an)d.rat[k]=tag();else delete d.rat[k];sichern();ratStellen(d.rat)}
+const ratOk=r=>Object.fromEntries(Object.entries(r).filter(([k,t])=>RAT[k]&&/^\d{4}-\d\d-\d\d$/.test(t)));
+// Einheiten, die zur jetzigen Form der Uebung passen
+export const passend=id=>verlauf(id).filter(x=>!(x.tag<PLAN[id].seit));
+export const letzter=id=>passend(id).at(-1)?.s||PLAN[id].start||PLAN[id].stand;
 // Leichte Woche: gleiches Gewicht, je Uebung ein Satz weniger. Fuer den Fortschritt zaehlt sie nicht mit.
 export const leicht=(mo=montag())=>(d.leicht||[]).includes(tag(mo));
 export function leichtSetzen(an,mo=montag()){const m=tag(mo);d.leicht=(d.leicht||[]).filter(x=>x!=m).concat(an?[m]:[]).sort();sichern()}
@@ -60,19 +70,20 @@ export function runter(id,heute=tag()){const p=PLAN[id],alle=verlauf(id),v=alle.
   const gl=v.slice(-4).filter(x=>x.s[0][0]==g),sum=x=>x.s.reduce((a,y)=>a+y[0]*(30+y[1]),0);
   if(v.length>1&&v.slice(-2).every(x=>x.s[0][0]==g&&x.s[0][1]<p.von-(p.von==p.bis?2:0)))return da(zielWdh(p,g,l[0][1],g-1),`Zweimal unter ${p.von} Wdh. mit ${gewicht(p,g)}. Eine Stufe leichter bringt dir gerade mehr.`);
   if(gl.length==4&&v.length>=4&&!l.every(x=>x[1]>=p.bis)&&gl.slice(1).every(x=>sum(x)<=sum(gl[0])))return da(p.bis,`Seit 4 Einheiten kein Fortschritt mit ${gewicht(p,g)}. Einmal leichter und sauber, dann baust du neu auf.`);return null}
-export const letzterVoll=id=>verlauf(id).filter(x=>!x.leicht).at(-1)?.s||letzter(id);
+export const letzterVoll=id=>passend(id).filter(x=>!x.leicht).at(-1)?.s||letzter(id);
 export function schritt(id){const p=PLAN[id];if(leicht())return null;
   // Bauch mit eigenem Gewicht: alle Saetze voll, dann ein Kilo mehr
   if(p.extra){const s=letzterVoll(id),g=s[0][0];return g&&s.length>=p.saetze&&s.every(x=>x[0]==g&&x[1]>=p.bis)&&verlauf(id).length?{g:g+1,w:Math.max(8,p.bis-3),neu:1,text:`${g+1} kg probieren`,grund:`${kurz(p,s)} mit ${g} kg geschafft.`}:null}
   // Halten und Dead Bug: in kleinen Stufen laenger, bis zur Obergrenze
-  if(p.art=='zeit'||p.art=='koerper'){const s=letzterVoll(id),w=Math.min(...s.map(x=>x[1])),[auf,max]=p.art=='zeit'?[10,90]:[2,20],n=Math.min(max,w+auf);return verlauf(id).length&&s.length>=p.saetze&&w>=p.bis&&w<max?{g:s[0][0],w:n,neu:1,text:`${p.saetze} × ${n}${p.art=='zeit'?' s':''} probieren`,grund:`${kurz(p,s)} geschafft.`}:null}
+  if(p.art=='zeit'||p.art=='koerper'){const s=letzterVoll(id),w=Math.min(...s.map(x=>x[1])),auf=p.auf||(p.art=='zeit'?10:2),max=p.max||(p.art=='zeit'?90:20),n=Math.min(max,w+auf);return verlauf(id).length&&s.length>=p.saetze&&w>=p.bis&&w<max?{g:s[0][0],w:n,neu:1,text:`${p.saetze} × ${n}${p.art=='zeit'?' s':''} probieren`,grund:`${kurz(p,s)} geschafft.`}:null}
   if(p.art!='platte'&&p.art!='kg'||!verlauf(id).length)return null;const r=runter(id);if(r)return r;const s=letzterVoll(id),g=s[0][0];if(s.length<p.saetze||!s.every(x=>x[0]==g&&x[1]>=p.bis))return null;
+  if(ausTag(tag())-ausTag(verlauf(id).at(-1).tag)>13.5*864e5)return{g,w:s[0][1],halt:1,text:`Heute wieder ${gewicht(p,g)}`,grund:'Nach der Pause erst reinkommen. Hör auf, wenn noch 2 bis 3 gehen würden. Passt es sauber, kommt danach die nächste Stufe.'};
   const sprung=1/g,mehr=p.bis+3;if(p.art=='platte'&&sprung>.34&&!s.every(x=>x[1]>=mehr))return{g,w:mehr,text:`${p.saetze} × ${mehr} probieren`,grund:`Platte ${g+1} wäre noch ein großer Sprung.`};
   return{g:g+1,w:p.von,neu:1,text:`${gewicht(p,g+1)} probieren`,grund:`${kurz(p,s)} mit ${gewicht(p,g)} geschafft.`}}
 // Erstes Mal in der App: Die Werte kommen aus den Notizen, vielleicht von vor einer Pause
 export function einstieg(id){const p=PLAN[id],g=p.stand?.[0][0];return(p.art=='platte'||p.art=='kg')&&!verlauf(id).length&&kleinerSprung(g)?{g:g-1,w:p.bis,text:`Lieber ${gewicht(p,g-1)}?`,grund:'Nach einer Pause leichter einsteigen.'}:null}
 const notizOk=n=>n&&typeof n=='object'&&!Array.isArray(n)&&Object.entries(n).every(([k,v])=>PLAN[k]&&typeof v=='string'&&v.length<=300);
-export function einlesen(t){const n=JSON.parse(t);if(n?.v!=1||!Array.isArray(n.sitzungen)||!n.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s.tag)&&s.ueb&&typeof s.ueb=='object'))throw 0;d={v:1,sitzungen:n.sitzungen,laufend:null,...(figurOk(n.figur)?{figur:n.figur}:{}),...(zielOk(n.zielform)?{zielform:n.zielform}:{}),...(kiloOk(n.kilo)?{kilo:n.kilo}:{}),...(typeof n.essen=='string'?{essen:n.essen.slice(0,3000)}:{}),...(n.essenFest!=null?{essenFest:n.essenFest?1:0}:{}),...(cmOk(n.cm)?{cm:n.cm}:{}),...(notizOk(n.notiz)?{notiz:n.notiz}:{}),...(Array.isArray(n.leicht)&&n.leicht.every(x=>/^\d{4}-\d\d-\d\d$/.test(x))?{leicht:n.leicht}:{}),...(ohneOk(n.ohne)?{ohne:{von:n.ohne.von,bis:n.ohne.bis}}:{}),gesichert:tag()};sichern()}
+export function einlesen(t){const n=JSON.parse(t);if(n?.v!=1||!Array.isArray(n.sitzungen)||!n.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s.tag)&&s.ueb&&typeof s.ueb=='object'))throw 0;d={v:1,sitzungen:n.sitzungen,laufend:null,...(figurOk(n.figur)?{figur:n.figur}:{}),...(zielOk(n.zielform)?{zielform:n.zielform}:{}),...(kiloOk(n.kilo)?{kilo:n.kilo}:{}),...(typeof n.essen=='string'?{essen:n.essen.slice(0,3000)}:{}),...(n.essenFest!=null?{essenFest:n.essenFest?1:0}:{}),...(cmOk(n.cm)?{cm:n.cm}:{}),...(notizOk(n.notiz)?{notiz:n.notiz}:{}),...(Array.isArray(n.leicht)&&n.leicht.every(x=>/^\d{4}-\d\d-\d\d$/.test(x))?{leicht:n.leicht}:{}),...(ohneOk(n.ohne)?{ohne:{von:n.ohne.von,bis:n.ohne.bis}}:{}),...(n.rat&&typeof n.rat=='object'?{rat:ratOk(n.rat)}:{}),gesichert:tag()};sichern();ratStellen(rat())}
 // Koerperform der 3D-Figur: je Gruppe 0..100 und Koerperfett in Prozent, mit Verlauf je Tag
 const zahl=x=>typeof x=='number'&&x>=0&&x<=100;
 const figurOk=f=>f&&Array.isArray(f)&&f.every(e=>/^\d{4}-\d\d-\d\d$/.test(e.tag)&&e.w&&typeof e.w=='object'&&Object.values(e.w).every(zahl));

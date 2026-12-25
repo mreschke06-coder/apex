@@ -32,8 +32,8 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
 
   /* ---------- Verlauf einer Uebung ---------- */
   const text=(p,s)=>[D.kurz(p,s),D.gewicht(p,[...new Set(s.map(x=>x[0]))].join(' / '))].filter(Boolean).join(' · ');
-  const technik=id=>TECHNIK[id]?`<h2>So geht es sauber</h2><dl class="technik">${['Start','Bewegung','Häufigster Fehler'].map((n,i)=>`<dt>${n}</dt><dd>${esc(TECHNIK[id][i])}</dd>`).join('')}</dl>`:'';
-  function verlauf(id){if(PLAN[id].art=='lauf')return laufVerlauf(id);const p=PLAN[id],v=D.verlauf(id),basis=W.wert(p,v[0]?.s||p.stand),q=v.map(x=>({tag:x.tag,s:x.s,p:Math.round((W.wert(p,x.s)/basis-1)*100)})),l=q.at(-1);
+  const technik=(id,T=PLAN[id].technik||TECHNIK[id])=>T?`<h2>So geht es sauber</h2><dl class="technik">${['Start','Bewegung','Häufigster Fehler'].map((n,i)=>`<dt>${n}</dt><dd>${esc(T[i])}</dd>`).join('')}</dl>`:'';
+  function verlauf(id){if(PLAN[id].art=='lauf')return laufVerlauf(id);const p=PLAN[id],alle=D.verlauf(id),v=D.passend(id).length?D.passend(id):alle,basis=W.wert(p,v[0]?.s||p.stand),q=v.map(x=>({tag:x.tag,s:x.s,p:Math.round((W.wert(p,x.s)/basis-1)*100)})),l=q.at(-1);
     const best=v.flatMap(x=>x.s.map(y=>({tag:x.tag,y,w:W.wert(p,[y])}))).reduce((a,b)=>!a||b.w>a.w?b:a,null),was=p.art=='zeit'?'Haltezeit':p.art=='koerper'?'Leistung':'Kraft';
     const g=best&&D.gewicht(p,best.y[0]),bt=best&&(p.art=='zeit'?`${best.y[1]} s`:g?`${g} × ${best.y[1]}`:`${best.y[1]} Wdh.`);
     innen.innerHTML=`<img class="tb-bild" src="bilder/${id}.webp" alt="" width="640" height="400"><h1>${esc(p.name)}</h1>
@@ -41,7 +41,7 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
      ${q.length>1?`<div id="kurve" class="kurve" role="img" aria-label="${was} im Vergleich zur ersten Einheit, von ${q[0].p} auf ${l.p} Prozent in ${q.length} Einheiten"></div><p class="leise">${was} im Vergleich zur ersten Einheit${p.art=='platte'||p.art=='kg'||p.extra?', aus Gewicht und Wiederholungen gerechnet':''}. Tippe auf die Kurve für einzelne Tage.</p>`:`<p class="unter">${q.length?'Ab der zweiten Einheit siehst du hier deine Kurve.':`Noch keine Einheit eingetragen. Du startest mit ${esc(text(p,p.stand))}.`}</p>`}
      <label class="notiz"><b>Deine Notiz</b><textarea id="n-feld" rows="2" maxlength="300" placeholder="Zum Beispiel Sitzhöhe, Griff oder worauf du achten willst">${esc(D.notiz(id))}</textarea></label><p class="leise">Die Notiz siehst du beim Training direkt bei der Übung.</p>
      ${technik(id)}
-     ${q.length?`<h2>Einheiten</h2><ul class="liste" id="v-liste">${q.slice().reverse().map(x=>`<li><span>${esc(kurzTag(x.tag))}</span><b>${esc(text(p,x.s))}</b></li>`).join('')}</ul>`:''}`;
+     ${q.length?`<h2>Einheiten</h2><ul class="liste" id="v-liste">${alle.slice().reverse().map(x=>`<li><span>${esc(kurzTag(x.tag))}</span><b>${esc(text(p,x.s))}</b></li>`).join('')}</ul>`:''}`;
     $('#n-feld').oninput=e=>D.notizSetzen(id,e.target.value);if(q.length>1)kurve($('#kurve'),q,x=>text(p,x.s))}
   // Laeufe: wie weit in der vorgesehenen Zeit. Ohne Strecke zeigt die Kurve den Puls.
   function laufVerlauf(id){const p=PLAN[id],v=D.verlauf(id).map(x=>({tag:x.tag,s:x.s,x:x.s[0]})),km=v.filter(x=>x.x[2]),pu=v.filter(x=>x.x[0]),mitKm=km.length>1,min=id=='laufen'?40:43,z1=x=>x.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});

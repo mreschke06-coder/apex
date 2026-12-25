@@ -138,6 +138,13 @@ export const UEB={
   pose(t){const h=l(.379,.384,t),w=l(73.5,73.2,t)*rad,ax=[-sin(w),cos(w)],S=[ax[0]*.474-cos(w)*.188,h+ax[1]*.474-sin(w)*.188],F=[-ax[0]*.853,h-ax[1]*.853];
    return{hips:{p:[0,h,-.03],r:[0,0,w/rad]},spine:[0,0,l(3,0,t)],neck:[0,0,l(-2,-4,t)],clav:{L:[4,0],R:[4,0]},arm:{L:{welt:1,rel:1,p:[-.03,.613,.03],bar:[1,0,.1],pol:[-.6,0,-1],offen:1},R:{welt:1,p:[S[0]+.01,.080,.375],bar:[.5,1,0],pol:[0,-1,-.6]}},
     bein:{L:{welt:1,p:[F[0],Math.max(F[1]+.045,.13),-.01],pol:[0,0,1],fuss:[0,0,1],oben:[ax[0],ax[1],0]},R:{welt:1,p:[F[0],Math.max(F[1]-.045,.055),.0],pol:[0,0,1],fuss:[0,0,1],oben:[ax[0],ax[1],0]}}}}},
+ // Side Plank mit Huefte senken und heben: Fuesse und Ellenbogen bleiben stehen, der Koerper knickt in der Huefte
+ hueftheber:{haupt:['schraege'],neben:['bauch','schulterSeite','gesaess'],seite:'R',kam:{von:[-42,10,3.4],bis:[26,9,3.85],ziel:[.04,.60,.02]},linien:['schraege','bauch'],bau(b){return UEB.sideplank.bau(b)},
+  pose(t){const O=UEB.sideplank.pose(1),w0=73.2*rad,F=[sin(w0)*.853,.384-cos(w0)*.853],h=l(.225,.384,t),dx=.05*(1-t)**2,x=F[0]-Math.sqrt(.853**2-(h-F[1])**2),sy=.384+cos(w0)*.474-dx*.35,wO=Math.acos((sy-h)/.474),wU=Math.atan2(F[0]-x,h-F[1]),w=(wO+wU)/2;
+   return{...O,hips:{p:[x,h,-.03],r:[0,0,w/rad]},spine:[0,0,(wO-w)/rad],neck:[0,0,l(-12,-4,t)]}}},
+ // Unterarmstuetz mit den Ellenbogen ein Stueck vor den Schultern, Becken leicht nach hinten gekippt
+ unterarmstuetz:{haupt:['bauch'],neben:['schraege','gesaess','saege'],halten:1,hoch:64,kam:{von:[38,16,3.5],bis:[108,11,3.8],ziel:[0,.25,.0]},linien:['bauch','schraege'],bau(b){b.box([.72,.022,2.12],[0,.011,.01],M.matte,.01);return()=>{}},
+  pose(t){const h=l(.296,.302,t);return{hips:{p:[0,h,-.06],r:[81.2,0,0]},spine:[l(1,2,t),0,0],neck:[-5,0,0],clav:[4,6],arm:{p:[.155,.079,.955],bar:[0,1,0],pol:[.15,-1,0]},bein:{p:[.10,.165,-.90],pol:[.05,-1,.1],fuss:[.05,-1,-.30],oben:[0,-.30,1]}}}},
  laufen:lauf(1),intervalle:lauf(1.35)
 };
 // Ruhiger Stand fuer die Ansicht des eigenen Koerpers
@@ -168,4 +175,4 @@ function lauf(k){const gz=k>1?1.16:.94,gy=k>1?.95:.92,schritt=1.95*gz;
    return{hips:{p:[.008*cos((ph-.14)*Math.PI*2),(spr?.868:.888)+.024*cos((ph-.43)*Math.PI*4),-.06],r:[(spr?8:5)+1.5*cos((ph-.05)*Math.PI*4),s*B,-2.6*vs]},spine:[spr?4:3,-s*(B+C),3.4*vs],neck:[spr?-9:-6,s*C*.96,-.8*vs],clav:{L:[-2,s*5],R:[-2,-s*5]},arm:{L:arm(s,vs),R:arm(-s,-vs)},bein:{L:f(0),R:f(.5)}}}}}
 // Platzbedarf im Bild ueber die ganze Bewegung: hoechster Punkt, unterster wichtiger Punkt (Meter), halbe Breite. Damit passt die App jede Uebung in den freien Raum ein.
 STAND.raum=[1.80,.80,.36];
-for(const[id,r]of Object.entries({latzug:[1.73,.57,.58],schulterdruecken:[2.07,.93,.47],facepull:[1.86,.86,.55],trizeps:[1.76,.76,.42],trizepsKopf:[2.03,.80,.57],seitheben:[1.79,.76,.74],rudern:[1.43,.43,.48],brustpresse:[1.43,.42,.57],brustpresseEinarm:[1.43,.42,.57],curls:[1.80,.80,.45],hammercurls:[1.80,.80,.45],russiantwist:[.92,.02,.50],sideplank:[1.45,.0,.75],deadbug:[.85,-.14,.95],beinheben:[.86,-.12,.84],laufen:[1.75,.18,.56],intervalle:[1.75,.18,.56]}))if(UEB[id])UEB[id].raum=r;
+for(const[id,r]of Object.entries({latzug:[1.73,.57,.58],schulterdruecken:[2.07,.93,.47],facepull:[1.86,.86,.55],trizeps:[1.76,.76,.42],trizepsKopf:[2.03,.80,.57],seitheben:[1.79,.76,.74],rudern:[1.43,.43,.48],brustpresse:[1.43,.42,.57],brustpresseEinarm:[1.43,.42,.57],curls:[1.80,.80,.45],hammercurls:[1.80,.80,.45],russiantwist:[.92,.02,.50],sideplank:[1.45,.0,.75],hueftheber:[1.45,.0,.75],unterarmstuetz:[.72,-.14,1.16],deadbug:[.85,-.14,.95],beinheben:[.86,-.12,.84],laufen:[1.75,.18,.56],intervalle:[1.75,.18,.56]}))if(UEB[id])UEB[id].raum=r;

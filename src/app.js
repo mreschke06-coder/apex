@@ -1,5 +1,5 @@
 import {Buehne,NAMEN,UEB,STANDARD} from './buehne.js';
-import {PLAN,TAGE,OHNE,TAGNAME,tagPlan,kurzPlan} from './plan.js';
+import {PLAN,TAGE,OHNE,RAT,TAGNAME,tagPlan,kurzPlan} from './plan.js';
 import * as W from './weg.js';
 import * as D from './speicher.js';
 import {koerperSeite} from './koerper.js';
@@ -104,13 +104,21 @@ function uebung(i){lauf.i=i;const id=ids()[i],p=PLAN[id];if(p.art!='lauf'||!lauf
   $('#u-ziel').textContent=p.art=='lauf'?p.kurz:`${zustand(id).s.length} × ${stufe(p,id)||(p.von==p.bis?p.bis:p.von+'–'+p.bis)}${p.art=='zeit'?' s':''}${p.zusatz?' '+p.zusatz:''} · ${p.pause<90?p.pause+' s':(p.pause%60?Math.floor(p.pause/60)+':'+String(p.pause%60).padStart(2,'0'):p.pause/60)+' Min'} Pause`;
   const T=p.tempo;$('#tempo').hidden=!T;if(T)$('#tempo').innerHTML=[p.weg,'Halten','Zurück'].map((n,k)=>`<span style="flex:${Math.max(T[k],.9)}"${T[k]?'':' class="null"'}><i></i>${n} ${T[k]} s</span>`).join('');
   rest();male()}
+// Empfehlungen zur Uebung. Sie stehen nur da, bis der erste Satz abgehakt ist: danach soll sich die Liste nicht mehr aendern.
+const begonnen=id=>{const z=lauf.ueb[id];return!!z&&!!(z.ok||z.an||z.vor||z.s?.some(s=>s.ok))};
+function raete(id){const an=D.rat(),frei=!begonnen(id),R=Object.entries(RAT),
+    neu=frei?R.filter(([k,r])=>!an[k]&&r.bei==id&&D.verlauf(id).length>=(r.ab||0)):[],alt=frei?R.filter(([k,r])=>an[k]&&(r.zurueck||r.bei)==id&&!Object.values(r.wird||{}).flat().some(begonnen)):[];
+  // Nur neu malen, wenn sich etwas aendert, sonst klappt ein offener Hinweis beim Tippen auf Plus und Minus wieder zu
+  const male=(E,h)=>{if(E.stand!==h)E.innerHTML=E.stand=h;E.onclick=setze},setze=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;const r=RAT[k];fuehl();D.ratSetzen(k,!an[k]);D.laufStellen(lauf.tag);for(const x of[r.bei,...Object.keys(r.wird||{})])if(!begonnen(x))delete lauf.ueb[x];const j=ids().indexOf(id);uebung(j<0?Math.min(lauf.i,ids().length-1):j)};
+  male($('#u-rat'),neu.map(([k,r])=>`<details><summary>Empfehlung: ${esc(r.text)}</summary><p>${esc(r.grund)}</p><button class="neben" data-k="${k}">Übernehmen</button></details>`).join(''));
+  male($('#u-zurueck'),alt.map(([k,r])=>`<button class="textknopf" data-k="${k}">${esc(r.weg||'Empfehlung übernommen')}. <u>Rückgängig</u></button>`).join(''))}
 let phAlt=-2;B.nach=()=>{if(!lauf)return;const p=PLAN[ids()[lauf.i]];if(p.tempo&&B.phase!=phAlt){phAlt=B.phase;[...$('#tempo').children].forEach((e,k)=>e.classList.toggle('an',k==phAlt))}};
 const NAM={min:'Minuten',w:'Wert',g:'Gewicht',runden:'Runden',puls:'Puls',km:'Strecke'};
 const st=(was,wert,einheit,min)=>`<div class="stepper" data-was="${was}"><button data-d="-1" aria-label="${NAM[was]} weniger"${wert<=min?' disabled':''}>${I.minus}</button><div><b>${wert}</b><small>${einheit}</small></div><button data-d="1" aria-label="${NAM[was]} mehr">${I.plus}</button></div>`;
-function male(){const id=ids()[lauf.i],p=PLAN[id],F=$('#feld');if(p.art=='lauf')return maleLauf(id,p,F);const z=zustand(id),a=z.a,x=z.s[a],fertig=komplett(id),v0=D.schritt(id)||D.einstieg(id),vs=v0?.runter?null:v0,hin=!fertig&&z.hin,frisch=z.s.every(s=>!s.ok),offen=z.s.filter(s=>!s.ok).length;
+function male(){const id=ids()[lauf.i],p=PLAN[id],F=$('#feld');raete(id);if(p.art=='lauf')return maleLauf(id,p,F);const z=zustand(id),a=z.a,x=z.s[a],fertig=komplett(id),v0=D.schritt(id)||D.einstieg(id),vs=v0?.runter?null:v0,hin=!fertig&&z.hin,frisch=z.s.every(s=>!s.ok),offen=z.s.filter(s=>!s.ok).length;
   {const e=$('#u-warm'),t=warm(id,z);e.textContent=t;e.hidden=!t;const b=$('#u-belegt'),n=folge(),f=frisch&&p.art!='zeit'&&p.art!='koerper'&&n!=lauf.i;b.hidden=!f;if(f){b.textContent=`Gerät besetzt? Erst ${PLAN[ids()[n]].name}`;b.onclick=()=>uebung(n)}}
   const passt=vs&&z.s.every(s=>s.g==vs.g&&s.w==vs.w);
-  F.innerHTML=`${hin?`<button class="vorschlag runter" id="bleib"${hin.alt?'':' disabled'}>${I.hoch}<span><b>${esc(hin.text)}</b><small>${esc(hin.grund)}</small></span>${hin.alt?'<em>Rückgängig</em>':''}</button>`:vs&&frisch&&!passt?`<button class="vorschlag${vs.g<x.g?' runter':''}" id="nimm">${I.hoch}<span><b>${esc(vs.text)}</b><small>${esc(vs.grund)}</small></span><em>Übernehmen</em></button>`:''}
+  F.innerHTML=`${hin?`<button class="vorschlag runter" id="bleib"${hin.alt?'':' disabled'}>${I.hoch}<span><b>${esc(hin.text)}</b><small>${esc(hin.grund)}</small></span>${hin.alt?'<em>Rückgängig</em>':''}</button>`:vs?.halt&&frisch?`<button class="vorschlag runter" disabled><span><b>${esc(vs.text)}</b><small>${esc(vs.grund)}</small></span></button>`:vs&&frisch&&!passt?`<button class="vorschlag${vs.g<x.g?' runter':''}" id="nimm">${I.hoch}<span><b>${esc(vs.text)}</b><small>${esc(vs.grund)}</small></span><em>Übernehmen</em></button>`:''}
   <div class="saetze">${z.s.map((s,k)=>{const m=s.ok&&W.mehr(id,k,s.g,s.w);return`<button data-k="${k}" class="satz${k==a&&!fertig?' an':''}${s.ok?' ok':''}" aria-label="Satz ${k+1}: ${s.w} ${p.art=='zeit'?'Sekunden':'Wiederholungen'}${s.ok?', erledigt':''}${m?', '+m.lang:''}"><small>Satz ${k+1}${s.ok?I.ok:''}</small><b>${s.w}${m?`<sup>${m.kurz}</sup>`:''}</b><em>${p.art=='zeit'?'Sekunden':esc(D.gewicht(p,s.g))||'Wdh.'}</em></button>`}).join('')}</div>
   <div class="stell">${st('w',x.w,p.art=='zeit'?'Sek.':'Wdh.',0)}${p.art=='platte'?st('g',x.g,`≈ ${x.g*5} kg`,1):p.art=='kg'?st('g',x.g,'kg',1):p.extra?st('g',x.g,x.g?'kg extra':'ohne Gewicht',0):''}</div>
   <div class="tun">${fertig?`<button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button>`:p.art=='zeit'?`<button class="haupt" id="satz">${I.play}Satz ${a+1} starten</button>`:`<button class="haupt" id="satz">${x.ok?'Änderung übernehmen':`Satz ${a+1} geschafft`}</button>`}
@@ -160,7 +168,7 @@ function maleLauf(id,p,F){$('#u-warm').hidden=$('#u-belegt').hidden=true;const z
   F.innerHTML=z.ok?`<p class="lauf-ok">${mm(z.sek||0)} Min eingetragen. Puls und Strecke stehen auf deiner Uhr.</p><div class="stell">${st('min',Math.round((z.sek||60)/60),'Minuten',1)}</div><div class="stell">${st('puls',z.puls||'–','Ø Puls',60)}${st('km',z.km?z.km.toLocaleString('de-DE',{minimumFractionDigits:1}):'–','km',0)}</div><div class="tun"><button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button></div>`
   :`<div class="laufzeit"><small id="l-ph"></small><b id="l-zeit"></b><div class="balken">${ph.map(x=>`<i style="flex:${x[1]}" class="${/^(Schnell|Zügig)$/.test(x[0])?'s':''}"><u></u></i>`).join('')}</div><small id="l-rest"></small></div>
   ${p.runden&&!z.an&&!z.vor?`<div class="stell">${st('runden',z.runden,'Runden',6)}</div>`:''}<div class="tun"><button class="haupt" id="lstart">${z.an?'Pause':I.play+(z.vor?'Weiter':'Start')}</button><button class="neben" id="lfertig">${z.vor||z.an?'Lauf beenden':'Schon gelaufen, eintragen'}</button></div>`;
-  let alt=-1;const schau=()=>{if(!lauf||ids()[lauf.i]!=id||z.ok||!$('#l-zeit'))return clearInterval(reihe);const v=verg();let s=v,k=0;while(k<ph.length-1&&s>=ph[k][1])s-=ph[k++][1];$('#l-ph').textContent=ph[k][0]+(ph[k][2]?` · Runde ${ph[k][2]} von ${z.runden}`:id=='laufen'?k?' · Puls um 160':' · Puls um 140':'');$('#l-zeit').textContent=mm(Math.ceil(Math.max(0,ph[k][1]-s)));$('#l-rest').textContent=ph.length>1||v>1?`${mm(v)} von ${mm(ges)}`:'\u00a0';
+  let alt=-1;const schau=()=>{if(!lauf||ids()[lauf.i]!=id||z.ok||!$('#l-zeit'))return clearInterval(reihe);const v=verg();let s=v,k=0;while(k<ph.length-1&&s>=ph[k][1])s-=ph[k++][1];$('#l-ph').textContent=ph[k][0]+(ph[k][2]?` · ${ph[k][2]}`:id=='laufen'?k?' · Puls um 160':' · Puls um 140':'');$('#l-zeit').textContent=mm(Math.ceil(Math.max(0,ph[k][1]-s)));$('#l-rest').textContent=ph.length>1||v>1?`${mm(v)} von ${mm(ges)}`:'\u00a0';
     [...F.querySelectorAll('.balken u')].forEach((u,j)=>u.style.width=(j<k?100:j>k?0:Math.min(100,s/ph[k][1]*100))+'%');if(alt>=0&&k!=alt){piep(/^(Schnell|Zügig)$/.test(ph[k][0])?3:1);melde(ph[k][0],`${mm(ph[k][1])} Minuten`)}alt=k;if(v>=ges&&z.an)ende(ges)};
   const ende=s=>{z.sek=Math.round(s);z.ok=1;z.an=0;D.sichern();alarm('Geschafft',p.name);seg();male()};
   clearInterval(reihe);if(!z.ok){schau();reihe=setInterval(schau,250)}
@@ -238,7 +246,7 @@ $('#b-kopie').onclick=async e=>{const t=D.sicherung();$('#b-text').value=t;try{a
 // Laden ersetzt alles: erst zeigen, was kommt und was geht, dann ein zweites Mal tippen
 let bereitText=null;const ladeKnopf=$('#b-laden'),ladeAus=()=>{bereitText=null;ladeKnopf.textContent='Datei laden';ladeKnopf.classList.remove('warn')};
 function pruefen(t){ladeAus();try{const n=JSON.parse(t);if(n?.v!=1||!Array.isArray(n.sitzungen))throw 0;const a=D.daten().sitzungen.length,b=n.sitzungen.length,z=x=>`${x} ${x==1?'Einheit':'Einheiten'}`;if(!a)return laden(t);bereitText=t;ladeKnopf.textContent='Ja, ersetzen';ladeKnopf.classList.add('warn');$('#b-info').textContent=`In der Sicherung: ${z(b)}. Hier auf dem Gerät: ${z(a)}. Die Werte hier werden ersetzt.`}catch{$('#b-info').textContent='Das ist keine gültige Sicherung. Es wurde nichts geändert.'}}
-function laden(t){ladeAus();try{D.einlesen(t);B.koerper(D.figur()||{});$('#b-info').textContent='Sicherung geladen.';woche();schritte();stand();sicherungStand();KS.karte()}catch{$('#b-info').textContent='Das ist keine gültige Sicherung. Es wurde nichts geändert.'}}
+function laden(t){ladeAus();try{D.einlesen(t);B.koerper(D.figur()||{});$('#b-info').textContent='Sicherung geladen.';const y=scrollY;start();scrollTo(0,y)}catch{$('#b-info').textContent='Das ist keine gültige Sicherung. Es wurde nichts geändert.'}}
 $('#b-lesen').onclick=()=>pruefen($('#b-text').value);ladeKnopf.onclick=()=>bereitText?laden(bereitText):$('#b-wahl').click();$('#b-wahl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)pruefen(await f.text())};
 const gesichert=()=>{D.daten().gesichert=D.tag();D.sichern();sicherungStand()};
 $('#b-datei').onclick=async()=>{const t=D.sicherung(),n=`Apex Sicherung ${D.tag()}.json`,i=$('#b-info'),f=new File([t],n,{type:'application/json'});try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});i.textContent='Gesichert.'}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2e4);i.textContent='Gespeichert. Die Datei liegt bei deinen Downloads.'}gesichert()}catch(e){if(e?.name!='AbortError')i.textContent='Das hat nicht geklappt. Nimm bitte „Als Text kopieren“.'}};
@@ -250,7 +258,7 @@ if('serviceWorker'in navigator&&/github\.io$|^localhost$/.test(location.hostname
   navigator.serviceWorker.ready.then(r=>{sw=r;alarmStand()});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(alt)neu=true;wechsel()});
   B.veraltet=()=>neu&&(location.reload(),true)} // neue Dateien passen nicht zur alten Seite: dann ganz neu laden
-globalThis.__stetig={B,D,start,TB};
+globalThis.__stetig={B,D,start,TB,PLAN};
 start();
 // Hat das iPhone die App mitten im Training geschlossen, geht es genau dort weiter
 {const l=D.daten().laufend;if(l&&!l.zu&&Date.now()-zuletzt(l)<36e5){const p=l.pause;training(l.wt,l.i,l.kurz,!!l.ohne,l.tag);const r=p?(p.ende-Date.now())/1000:0;if(r>1){timer(r,'Pause',null);uhr.ges=Math.max(p.ges,r);zeit()}}}
