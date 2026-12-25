@@ -3,7 +3,8 @@
 :root{color-scheme:dark;--held:min(74svh,760px);--bg:#f6f5f3;--stein:var(--bg) url(studio/stein.webp) 0 0/450px;--tief:#181614;--ink:#1f1c19;--grau:#67615a;--karte:rgba(255,255,255,.86);--rand1:0 0 0 1px rgba(60,48,36,.09);--taste:rgba(60,48,36,.09);--spur:rgba(60,48,36,.17);--glas:rgba(34,31,28,.62);--linie:rgba(60,48,36,.16);--platte:#ee6236;--platte-text:#b0401a;--ob:env(safe-area-inset-top,0px);--un:env(safe-area-inset-bottom,0px);--rand:20px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--tief);scroll-padding-top:var(--ob)}
-body{margin:0;min-height:100svh;color-scheme:light;background:var(--stein);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+/* Dunkle Grundfarbe unter dem Stein: man sieht sie nie, aber iOS faerbt damit den Schleier hinter der Uhr */
+body{margin:0;min-height:100svh;color-scheme:light;background:var(--stein);background-color:var(--tief);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 [hidden]{display:none!important}
 h1,h2,p,ul{margin:0;padding:0}h1{font-size:clamp(44px,13vw,76px);line-height:1;font-weight:700;letter-spacing:-.025em}h2{font-size:22px;line-height:1.2;font-weight:650;letter-spacing:-.01em}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .28s cubic-bezier(.2,.8,.2,1),background .2s,opacity .2s,box-shadow .28s}

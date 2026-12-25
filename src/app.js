@@ -152,7 +152,7 @@ function geschafft(z,p){fuehl();const x=z.s[z.a],war=x.ok;x.ok=1;x.t=Date.now();
 
 /* ---------- Timer: rechnet mit Uhrzeit, laeuft also auch im Hintergrund richtig weiter ---------- */
 let uhr=null,tick=0,vorbei=0;
-function timer(sek,name,dann,o={}){clearTimeout(vorbei);$('#timer').classList.remove('vorbei');$('#timer').setAttribute('role','timer');uhr={ende:Date.now()+sek*1000,ges:sek,name,dann,...o};$('#timer').hidden=false;$('.blatt').classList.add('pause');$('#timer').classList.toggle('halten',!!o.halten);clearInterval(tick);tick=setInterval(zeit,200);merken();zeit()}
+function timer(sek,name,dann,o={}){clearTimeout(vorbei);$('#timer').classList.remove('vorbei');$('#timer').setAttribute('role','timer');uhr={ende:Date.now()+sek*1000,ges:sek,name,dann,...o};$('#timer').hidden=false;$('.blatt').classList.add('pause');$('#timer').classList.toggle('halten',!!o.halten);clearInterval(tick);tick=setInterval(zeit,200);merken();zeit();if(!dann)uhrApp(sek)}
 // Die Pause steht auch im laufenden Training, damit sie einen Neustart der App uebersteht
 function merken(){if(!lauf)return;if(uhr&&!uhr.dann)lauf.pause={ende:uhr.ende,ges:uhr.ges};else delete lauf.pause;D.sichern()}
 function timerAus(){const p=uhr;uhr=null;if(p)merken();clearInterval(tick);clearTimeout(vorbei);$('#timer').hidden=true;$('#timer').classList.remove('vorbei');$('.blatt').classList.remove('pause')}
@@ -173,7 +173,7 @@ function maleLauf(id,p,F){$('#u-warm').hidden=$('#u-belegt').hidden=true;const z
   const ende=s=>{z.sek=Math.round(s);z.ok=1;z.an=0;D.sichern();alarm('Geschafft',p.name);seg();male()};
   clearInterval(reihe);if(!z.ok){schau();reihe=setInterval(schau,250)}
   F.onclick=e=>{const s=e.target.closest('.stepper button');if(s){const w=s.parentNode.dataset.was;const vor=D.verlauf(id).at(-1)?.s[0]||[];if(w=='min')z.sek=Math.max(60,Math.min(10800,(Math.round(z.sek/60)+ +s.dataset.d)*60));else if(w=='km')z.km=z.km?Math.round(Math.min(30,Math.max(.5,z.km+.1*s.dataset.d))*10)/10:vor[2]||6;else z[w]=w=='runden'?Math.min(10,Math.max(6,z[w]+ +s.dataset.d)):z[w]?Math.min(210,Math.max(60,z[w]+ +s.dataset.d)):vor[0]||140;D.sichern();male()}
-    else if(e.target.closest('#lstart')){ton(true);if(z.an){z.vor=verg();z.an=0}else z.an=Date.now();D.sichern();male()}
+    else if(e.target.closest('#lstart')){ton(true);if(z.an){z.vor=verg();z.an=0}else{z.an=Date.now();if(!z.vor)uhrApp(ges)}D.sichern();male()}
     else if(e.target.closest('#lfertig'))ende(verg()>30?verg():ges);else if(e.target.closest('#weiter'))ids().every(komplett)?abschluss():uebung(folge())}}
 
 /* ---------- Abschluss ---------- */
@@ -225,7 +225,9 @@ function alarmStand(){const k=kannMit(),zu=k&&Notification.permission=='denied',
 $('#a-an').onclick=async()=>{ton(true);if(mitAn())mitWahl(0);else{let p='denied';try{p=await Notification.requestPermission()}catch{}if(p=='granted'){mitWahl(1);alarm('Pause vorbei','So meldet sich Apex ab jetzt.')}}alarmStand()};
 // Sperrbildschirm: das darf nur die Uhr-App. Ein Kurzbefehl, den man selbst anlegt, startet dort den Timer. Geht nur vom Home-Bildschirm eines iPhones aus.
 const UHR='apex.uhr',uhrLink=s=>`shortcuts://run-shortcut?name=${encodeURIComponent('Apex Pause')}&input=text&text=${s}`;
-function uhrStand(){let an=false;try{an=localStorage.getItem(UHR)=='1'}catch{}const da=navigator.standalone===true;$('#a-uhr').hidden=!da;$('#t-uhr').hidden=!(da&&an);$('#a-uhr-an').textContent=an?'Knopf in der Pause ausblenden':'Knopf in der Pause zeigen';return an}
+function uhrStand(){let an=false;try{an=localStorage.getItem(UHR)=='1'}catch{}const da=navigator.standalone===true;$('#a-uhr').hidden=!da;$('#t-uhr').hidden=!(da&&an);$('#a-uhr-an').textContent=an?'Ausschalten':'Einschalten';return da&&an}
+// Von selbst nur direkt nach einem Tippen: sonst laesst das iPhone keinen App-Wechsel zu, dann bleibt der Uhr-Knopf
+function uhrApp(s){if(uhrStand()&&navigator.userActivation?.isActive)location.href=uhrLink(Math.round(s))}
 $('#a-uhr-test').href=uhrLink(30);$('#a-uhr-an').onclick=()=>{try{localStorage.setItem(UHR,uhrStand()?0:1)}catch{}uhrStand()};uhrStand();
 $('#t-uhr').onclick=e=>{if(uhr)e.currentTarget.href=uhrLink(Math.max(1,Math.ceil((uhr.ende-Date.now())/1000)));else e.preventDefault()};
 $('#a-test').onclick=()=>{ton(true);alarm('Pause vorbei','Nur ein Test.')};alarmStand();
