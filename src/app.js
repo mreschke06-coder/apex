@@ -24,10 +24,10 @@ try{B=new Buehne(canvas,'modell/')}catch(e){const nix=()=>{};B={koerper(k){this.
 B.lay=lay;B.ruhig=ruhig;B.form={...STANDARD,...D.figur()};
 bereit=B.lade();
 let figurAn=false;
-function groesse(){const r=halter.getBoundingClientRect();if(!r.width)return;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';const T=!!lauf||figurAn;B.kugel=T;B.griff();B.mitteX=!T&&r.width>r.height*1.3?-.17:0;B.zoom=T?1.12:1.05;let o=T?96:110,u=r.height*(T?.80:.60);B.frei=null;const m=halter.parentElement,kopf=m.querySelector('header'),blatt=m.querySelector('.blatt');if(T&&kopf&&blatt){const k=kopf.getBoundingClientRect(),y=blatt.getBoundingClientRect().top-r.top;o=k.bottom-r.top+8;const e=y>r.height*.4?Math.min(y,r.height)-(lauf?14:26):r.height*.94;B.frei=[o,e];u=Math.min(u,e-6)}B.rand={oben:o,unten:u};B.groesse(r.width,r.height,figurAn?.01:T?.045:.10)}
+function groesse(){const r=halter.getBoundingClientRect();if(!r.width)return;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';const T=!!lauf||figurAn;B.kugel=T;B.griff();B.mitteX=!T&&r.width>r.height*1.3?-.17:0;B.zoom=T?1.12:1.05;let o=T?96:110,u=r.height*(T?.80:.60);B.frei=null;const m=halter.parentElement,kopf=m.querySelector('header'),blatt=m.querySelector('.blatt');if(T&&kopf&&blatt){const k=kopf.getBoundingClientRect(),y=blatt.getBoundingClientRect().top-r.top;o=k.bottom-r.top+8;const e=y>r.height*.4?Math.min(y,r.height)-(lauf?14:26):r.height*.94;B.frei=[o,e];u=Math.min(u,e-6)}B.rand={oben:o,unten:u};B.groesse(r.width,r.height,figurAn?.01:T?.045:.075)}
 addEventListener('resize',groesse);
-// Schiebt sich das helle Trainingsblatt unter die Uhr des iPhones, kommt die dunkle Leiste darueber
-addEventListener('scroll',()=>$('#training').classList.toggle('oben',$('#training .blatt').getBoundingClientRect().top<=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)),{passive:true});
+// Schiebt sich der Stein unter die Uhr des iPhones, kommt die dunkle Leiste darueber
+addEventListener('scroll',()=>{const b=[$('.bogen'),$('.blatt')].find(e=>e.offsetParent);document.body.classList.toggle('oben',!!b&&b.getBoundingClientRect().top<=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))},{passive:true});
 B.ansicht=an=>{$('#ansicht').hidden=!an;if(an)gesteWeg()};$('#ansicht').onclick=()=>B.ansichtZurueck();
 // Kurzer Hinweis, bis die Figur einmal gedreht oder gezoomt wurde
 function geste(){let n=3;try{n=+localStorage.getItem('stetig-kugel')||0}catch{}if(n>2)return;const g=$('#geste');g.hidden=false;setTimeout(()=>g.hidden=true,5600);try{localStorage.setItem('stetig-kugel',n+1)}catch{}}
@@ -61,7 +61,7 @@ function start(){
   if(!p&&D.daten().sitzungen.length)wocheHeld();else zeige((p?ohne(t):mo0)?ids[0]:ids.find(i=>PLAN[i].art!='lauf')||ids[0]);scrollTo(0,0)}
 // An freien Tagen vorziehen: zaehlt fuer den geplanten Tag dieser Woche. Liegt er erst in der naechsten, wird ein verpasster Montag nachgeholt, sonst gilt heute.
 const vorziehTag=(w,o,n)=>{const h=heuteTag()||7,x=tagDerWoche(w);return h+n<7||!o&&w==1&&!D.daten().sitzungen.some(s=>s.tag==x)?x:D.tag()};
-function wocheHeld(){bereit.then(()=>{groesse();B.linienAn=false;B.zeige('stand',{dauer:ruhig?0:2600});B.karte({karte:farbkarte(wochenSaetze(D)),von:[150,6,2.7],bis:[196,7,2.35],ziel:[0,1.20,0],dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
+function wocheHeld(){bereit.then(()=>{groesse();B.linienAn=false;B.zeige('stand',{dauer:ruhig?0:2600});B.karte({karte:farbkarte(wochenSaetze(D)),von:[150,6,2.7],bis:[196,7,2.35],ziel:[0,1.27,0],dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
 const zeile=id=>{const p=PLAN[id],s=D.letzter(id);if(p.art=='lauf')return D.kurz(p,s);const g=D.gewicht(p,[...new Set(s.map(x=>x[0]))].join(' / '));return[D.kurz(p,s),g].filter(Boolean).join(' · ')};
 const tagDerWoche=(t,w=wo)=>{const m=D.montag();m.setDate(m.getDate()+(t+6)%7+7*w);return D.tag(m)};
 const datum=t=>D.ausTag(t).toLocaleDateString('de-DE',{day:'numeric',month:'long'});

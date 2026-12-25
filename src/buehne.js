@@ -111,7 +111,7 @@ export class Buehne{
     if(this.fertigGemessen||performance.now()-this.start<1200)return;
     if(anteil>.12){if(this.probe&&schnitt>this.probe.vor*.93){this.probe.ohne++;if(this.probe.ohne>1){this.fertigGemessen=true;this.stufe(this.probe.von);return}}else this.probe={von:this.st||0,vor:schnitt,ohne:0};if((this.st||0)<STUFEN.length-1)this.stufe(Math.min(STUFEN.length-1,(this.st||0)+(schnitt>26?2:1)));else this.fertigGemessen=true}
     else if(this.probe)this.probe=null}
-  groesse(w,h,mitteY=.5){this.mitteY=mitteY;if(w!==this.w||h!==this.h||!this.schaerfe){this.w=w;this.h=h;this.stufe(this.st||0);this.marken?.forEach(m=>m.bw=0)}this.cam.aspect=w/h;const a=w/h;this.abstand=a<.62?1.34:a<1?1.12:.86;
+  groesse(w,h,mitteY=.5){this.mitteY=mitteY;if(w!==this.w||h!==this.h||!this.schaerfe){this.w=w;this.h=h;this.stufe(this.st||0);this.marken?.forEach(m=>m.bw=0)}this.cam.aspect=w/h;const a=w/h;this.abstand=a<.7?1.24:a<1?1.12:.86;
     this.mitteFest=mitteY;this.passe()}
   // Freier Raum zwischen Knoepfen und Text (frei=[oben,unten] in Punkten): Abstand und Hoehe so waehlen, dass die ganze Bewegung hineinpasst
   passe(){const u=this.u,R=u?.raum,o=this.frei,w=this.w,h=this.h;this.passung=1;this.mitteY=this.mitteFest??0;if(R&&o&&o[1]-o[0]>80){const zy=u.kam.ziel[1],f=h/2/Math.tan(this.cam.fov*rad/2)/(u.kam.bis[2]*this.zoom*this.abstand),pl=o[1]-o[0],P=this.passung=Math.max(.86,(R[0]-R[1])*f/pl,R[2]*f/(w/2-4));this.mitteY=(h/2-o[0]-(pl-(R[0]-R[1])*f/P)/2-(R[0]-zy)*f/P)/h}
