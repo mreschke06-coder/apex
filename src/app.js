@@ -121,7 +121,7 @@ function male(){const id=ids()[lauf.i],p=PLAN[id],F=$('#feld');raete(id);if(p.ar
   F.innerHTML=`${hin?`<button class="vorschlag runter" id="bleib"${hin.alt?'':' disabled'}>${I.hoch}<span><b>${esc(hin.text)}</b><small>${esc(hin.grund)}</small></span>${hin.alt?'<em>Rückgängig</em>':''}</button>`:vs?.halt&&frisch?`<button class="vorschlag runter" disabled><span><b>${esc(vs.text)}</b><small>${esc(vs.grund)}</small></span></button>`:vs&&frisch&&!passt?`<button class="vorschlag${vs.g<x.g?' runter':''}" id="nimm">${I.hoch}<span><b>${esc(vs.text)}</b><small>${esc(vs.grund)}</small></span><em>Übernehmen</em></button>`:''}
   <div class="saetze">${z.s.map((s,k)=>{const m=s.ok&&W.mehr(id,k,s.g,s.w);return`<button data-k="${k}" class="satz${k==a&&!fertig?' an':''}${s.ok?' ok':''}" aria-label="Satz ${k+1}: ${s.w} ${p.art=='zeit'?'Sekunden':'Wiederholungen'}${s.ok?', erledigt':''}${m?', '+m.lang:''}"><small>Satz ${k+1}${s.ok?I.ok:''}</small><b>${s.w}${m?`<sup>${m.kurz}</sup>`:''}</b><em>${p.art=='zeit'?'Sekunden':esc(D.gewicht(p,s.g))||'Wdh.'}</em></button>`}).join('')}</div>
   <div class="stell">${st('w',x.w,p.art=='zeit'?'Sek.':'Wdh.',0)}${p.art=='platte'?st('g',x.g,`≈ ${x.g*5} kg`,1):p.art=='kg'?st('g',x.g,'kg',1):p.extra?st('g',x.g,x.g?'kg extra':'ohne Gewicht',0):''}</div>
-  <div class="tun">${fertig?`<button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button>`:p.art=='zeit'?`<button class="haupt" id="satz">${I.play}Satz ${a+1} starten</button>`:`<button class="haupt" id="satz">${x.ok?'Änderung übernehmen':`Satz ${a+1} geschafft`}</button>`}
+  <div class="tun">${fertig?`<button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button>`:p.art=='zeit'?`<button class="haupt" id="satz">${I.play}${uhr?.wechsel?'Seite 2':`Satz ${a+1}`} starten</button>`:`<button class="haupt" id="satz">${x.ok?'Änderung übernehmen':`Satz ${a+1} geschafft`}</button>`}
   ${!fertig&&offen>1?`<button class="neben" id="alle">${offen==z.s.length?'Alle':'Restliche'} ${offen} Sätze so geschafft</button>`:''}</div>`;
   F.onclick=e=>{const k=e.target.closest('.satz'),s=e.target.closest('.stepper button');
     if(k){z.a=+k.dataset.k;male()}
@@ -132,10 +132,10 @@ function male(){const id=ids()[lauf.i],p=PLAN[id],F=$('#feld');raete(id);if(p.ar
     else if(e.target.closest('#bleib')){if(z.hin?.alt){z.s.forEach((q,j)=>{if(!q.ok&&z.hin.alt[j]){q.g=z.hin.alt[j][0];q.w=z.hin.alt[j][1]}});z.hin=null;D.sichern();male()}}
     else if(e.target.closest('#alle')){z.s.forEach(q=>{if(!q.ok){q.ok=1;q.t=Date.now()}});z.a=z.s.length-1;D.sichern();timerAus();seg();male()}
     else if(e.target.closest('#weiter'))ids().every(komplett)?abschluss():uebung(folge());
-    else if(e.target.closest('#satz')){ton(true);if(p.art=='zeit')halten(z,p,x.w);else geschafft(z,p)}}}
-// Planke: ein Satz sind beide Seiten, dazwischen 8 Sekunden zum Drehen
+    else if(e.target.closest('#satz')){ton(true);if(p.art=='zeit')uhr?.wechsel?$('#t-weg').click():halten(z,p,x.w);else geschafft(z,p)}}}
+// Planke: ein Satz sind beide Seiten, dazwischen die normale Pause der Uebung
 function halten(z,p,w){const ab=(name,dann,sagt)=>timer(w,name,dann,{halten:1,sagt}),fertig=()=>geschafft(z,p);if(p.zusatz!='je Seite')return ab('Halten',fertig);
-  ab('Erste Seite',()=>timer(8,'Seite wechseln',()=>ab('Zweite Seite',fertig),{halten:1,wechsel:1,sagt:['Zweite Seite',`${w} Sekunden halten`]}),['Seite wechseln','In 8 Sekunden geht es weiter.'])}
+  ab('Erste Seite',()=>{timer(p.pause,'Pause vor Seite 2',()=>{ab('Zweite Seite',fertig);male()},{halten:1,wechsel:1,sagt:['Zweite Seite',`${w} Sekunden halten`]});male()},['Erste Seite geschafft',`${p.pause} Sekunden Pause, dann die andere Seite.`])}
 function notiz(){const t=D.notiz(ids()[lauf.i]),e=$('#u-notiz');e.hidden=!t;e.textContent=t}
 // Aufwaermen steht nur vor dem ersten schweren Satz des Tages
 function warm(id,z){const p=PLAN[id],g=z.s[0].g;if(p.art!='platte'||g<5||Object.values(lauf.ueb).some(x=>x.s?.some(s=>s.ok)))return'';return`Zum Aufwärmen: 10 × Platte ${Math.round(g*.5)}, 5 × Platte ${Math.round(g*.75)}`}
@@ -144,7 +144,7 @@ const seg=()=>{[...$('#seg').children].forEach((b,k)=>b.classList.toggle('ok',ko
 // Wie lange es noch dauert, auf 5 Minuten gerundet
 // Planke und Bauchuebungen steigern sich ueber den Plan hinaus: dann gilt, was zuletzt in jedem Satz geschafft wurde
 const stufe=(p,id)=>{if(p.art!='zeit'&&p.art!='koerper'||!D.verlauf(id).length)return 0;const w=Math.min(...D.letzterVoll(id).map(x=>x[1]));return w>p.bis&&isFinite(w)?w:0};
-const satzZeit=p=>{const T=p.tempo||[2,1,3];return p.art=='zeit'?p.zusatz=='je Seite'?p.bis*2+8:p.bis:p.bis*(T[0]+T[1]+T[2]+.5)*(p.zusatz=='je Seite'?2:1)};
+const satzZeit=p=>{const T=p.tempo||[2,1,3];return p.art=='zeit'?p.zusatz=='je Seite'?p.bis*2+p.pause:p.bis:p.bis*(T[0]+T[1]+T[2]+.5)*(p.zusatz=='je Seite'?2:1)};
 function rest(){const u=ids(),n=u.filter(id=>!komplett(id)).length,s=u.reduce((a,id)=>{const p=PLAN[id],z=lauf.ueb[id];if(komplett(id))return a;if(p.art=='lauf')return a+p.minuten*60-(z?.vor||0);const o=z?z.s.filter(x=>!x.ok).length:D.saetze(id);return a+o*(satzZeit(p)+p.pause)+(z?.s.some(x=>x.ok)?0:50)},0);$('#u-rest').textContent=n?`Übung ${lauf.i+1} von ${u.length} · noch ca. ${Math.max(5,Math.round(s/300)*5)} Min`:'Alles geschafft'}
 function geschafft(z,p){fuehl();const x=z.s[z.a],war=x.ok;x.ok=1;x.t=Date.now();const n=z.s.findIndex(s=>!s.ok);if(n>=0)z.a=n;let mehr=0;
   if(!war){z.hin=null;const l=n>=0&&z.s[n].g>=x.g?D.leichter(p,x.g,x.w):null;if(l){if(l.pause){mehr=l.pause;z.hin={text:l.text,grund:l.grund}}else{z.hin={text:l.text,grund:l.grund,alt:z.s.map(q=>[q.g,q.w])};z.s.forEach(q=>{if(!q.ok){q.g=l.g;q.w=l.w}})}}}
