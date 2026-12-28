@@ -2,7 +2,7 @@
 import {PLAN,TAGE,TAGNAME,tagPlan} from './plan.js';
 import {UEB} from './buehne.js';
 import * as W from './weg.js';
-import {TECHNIK} from './technik.js';
+import {TECHNIK,BILDER} from './technik.js';
 const $=(s,e=document)=>e.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const de=(x,n=0)=>x.toLocaleString('de-DE',{maximumFractionDigits:n}),I=(d)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" class="l"/></svg>`;
 const PFEIL='M9 5.500l6.500 6.500L9 18.500',ZURUECK='M15 5.500L8.500 12 15 18.500',ZU='M6 6l12 12M18 6L6 18',MINUS='M6 12h12',PLUS='M6 12h12M12 6v12',HAKEN='M5 12.500l4.600 4.600L19 7.500';
@@ -32,7 +32,7 @@ export function tagebuch({B,D,ruhig,bereit,zeige,zurStart,neuMalen}){
 
   /* ---------- Verlauf einer Uebung ---------- */
   const text=(p,s)=>[D.kurz(p,s),D.gewicht(p,[...new Set(s.map(x=>x[0]))].join(' / '))].filter(Boolean).join(' · ');
-  const technik=(id,T=PLAN[id].technik||TECHNIK[id])=>T?`<h2>So geht es sauber</h2><dl class="technik">${['Start','Bewegung','Häufigster Fehler'].map((n,i)=>`<dt>${n}</dt><dd>${esc(T[i])}</dd>`).join('')}</dl>`:'';
+  const technik=(id,T=PLAN[id].technik||TECHNIK[id])=>T?`<h2>So geht es sauber</h2><dl class="technik">${['Start','Bewegung','Häufigster Fehler'].map((n,i)=>`<dt>${n}</dt><dd>${esc(T[i])}</dd>`).join('')}</dl>${(BILDER[id]||[]).map(([f,n,t,z])=>`<figure class="lage"><img src="bilder/${f}.webp" alt="" width="1059" loading="lazy"><figcaption><b${z==null?'':` class="${z?'ja':'nein'}"`}>${esc(n)}</b>${esc(t)}</figcaption></figure>`).join('')}`:'';
   function verlauf(id){if(PLAN[id].art=='lauf')return laufVerlauf(id);const p=PLAN[id],alle=D.verlauf(id),v=D.passend(id).length?D.passend(id):alle,basis=W.wert(p,v[0]?.s||p.stand),q=v.map(x=>({tag:x.tag,s:x.s,p:Math.round((W.wert(p,x.s)/basis-1)*100)})),l=q.at(-1);
     const best=v.flatMap(x=>x.s.map(y=>({tag:x.tag,y,w:W.wert(p,[y])}))).reduce((a,b)=>!a||b.w>a.w?b:a,null),was=p.art=='zeit'?'Haltezeit':p.art=='koerper'?'Leistung':'Kraft';
     const g=best&&D.gewicht(p,best.y[0]),bt=best&&(p.art=='zeit'?`${best.y[1]} s`:g?`${g} × ${best.y[1]}`:`${best.y[1]} Wdh.`);

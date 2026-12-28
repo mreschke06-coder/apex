@@ -19,3 +19,10 @@ export const TECHNIK={
  unterarmstuetz:['Auf die Unterarme, die Ellenbogen stehen ein Stück vor den Schultern. Die Beine sind lang, der Po ist fest.','Das Becken nach hinten kippen, als ob der Bauchnabel zu den Rippen will. So halten und ruhig weiteratmen.','Der untere Rücken hängt durch. Dann ist der Satz zu Ende. Werden 40 Sekunden leicht, stell die Ellenbogen weiter vor.'],
  laufen:['Die ersten 5 Minuten bewusst langsam. Deine Uhr zeigt dir den Puls.','Locker heißt: Du kannst dich noch in ganzen Sätzen unterhalten, der Puls liegt etwa bei 140. Im zügigen Teil gehen nur noch kurze Sätze, etwa bei 160.','Zu schnell loslaufen. Gehen nur noch einzelne Wörter, ein Stück gehen. An müden Tagen bleibst du ganz locker.'],
  intervalle:['10 Minuten locker einlaufen. Ohne warme Muskeln keine Sprints.','25 Sekunden schnell, dann 2:30 Minuten gehen. In den ersten Wochen nicht mit voller Kraft. Der letzte Sprint soll so schnell sein wie der erste.','Den ersten Sprint voll laufen und dann einbrechen. Zieht es im Oberschenkel, ist für heute Schluss.']};
+// Bilder unter der Technik: Datei, Ueberschrift, Text, Zeichen (1 richtig, 0 falsch)
+export const BILDER={beinheben:[
+ ['rueckenLiegen','Einfach nur liegen','Die Kuhle im unteren Rücken ist normal, die hat jeder.'],
+ ['rueckenRichtig','Richtig','Bauch fest, Becken nach hinten kippen. Die Kuhle ist zu und bleibt zu, bis der Satz vorbei ist.',1],
+ ['rueckenFalsch','Falsch','Die Beine sind zu tief. Das Becken kippt nach vorn, die Kuhle geht auf und der untere Rücken arbeitet.',0],
+ ['rueckenTiefe','Ab welchem Winkel hebt der Rücken ab?','Das ist bei jedem anders. Bei jungen Männern liegt die Grenze im Schnitt zwischen 45 und 15 Grad, das ist der gelbe Bereich. Bleib am Anfang im grünen und dreh bei etwa 45 Grad um, also genau in der Mitte zwischen senkrecht und flach. Klemm ein dünnes Handtuch unter den Rücken: Wird es locker, warst du zu tief.'],
+ ['rueckenKnie','Leichter: Knie anwinkeln','Gleiche Bewegung mit gebeugten Knien, dann bleibt der Rücken eher unten. Die Arme sind nur auf den Bildern oben, damit man den Rücken sieht.']]};
