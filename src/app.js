@@ -3,6 +3,7 @@ import {PLAN,TAGE,OHNE,RAT,TAGNAME,tagPlan,kurzPlan} from './plan.js';
 import * as W from './weg.js';
 import * as D from './speicher.js';
 import {koerperSeite} from './koerper.js';
+import {unterwegs} from './unterwegs.js';
 import {tagebuch,wochenSaetze,wochenPlan,farbkarte} from './tagebuch.js';
 const $=(s,e=document)=>e.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -163,18 +164,24 @@ function pauseVorbei(frisch){if(!lauf)return;const id=ids()[lauf.i],z=lauf.ueb[i
 $('#t-plus').onclick=()=>{if(uhr){uhr.ende+=30000;uhr.ges+=30;merken();zeit()}else timer(30,'Pause',null)};$('#t-weg').onclick=()=>{const u=uhr;timerAus();if(u?.wechsel)u.dann();else if(u?.halten)male()};
 
 /* ---------- Laufen ---------- */
-function maleLauf(id,p,F){$('#u-warm').hidden=$('#u-belegt').hidden=true;const z=lauf.ueb[id]??={runden:p.runden},ph=p.phasen(z.runden),ges=ph.reduce((a,x)=>a+x[1],0);
+// Strecke, Karte und Ansagen stehen in unterwegs.js. laufRuf = was der laufende Lauf gerade kann.
+let laufRuf=null;const WEG=unterwegs({D,fuehl,tonAn:()=>ton(true),toene:t=>ac&&t.forEach(([d,f])=>klang(ac.currentTime+.02+d,f,.6,.32)),ruhe(an){B.still=an;an?B.halt():B.los()},neu:()=>lauf&&male(),zustand:()=>lauf.ueb[ids()[lauf.i]],zeit:()=>laufRuf.verg(),pause:()=>laufRuf.pause(),beenden:()=>laufRuf.ende(laufRuf.verg()),fertig:v=>laufRuf.ende(v),takt:()=>laufRuf.schau()});
+function maleLauf(id,p,F){$('#u-warm').hidden=$('#u-belegt').hidden=true;const z=lauf.ueb[id]??={runden:p.runden},ph=p.phasen(z.runden),soll=ph[0][1],summe=()=>ph.reduce((a,x)=>a+x[1],0),neu=!z.an&&!z.vor;if(z.ein)ph[0][1]=z.ein;
   const verg=()=>(z.vor||0)+(z.an?(Date.now()-z.an)/1000:0);
-  F.innerHTML=z.ok?`<p class="lauf-ok">${mm(z.sek||0)} Min eingetragen. Puls und Strecke stehen auf deiner Uhr.</p><div class="stell">${st('min',Math.round((z.sek||60)/60),'Minuten',1)}</div><div class="stell">${st('puls',z.puls||'–','Ø Puls',60)}${st('km',z.km?z.km.toLocaleString('de-DE',{minimumFractionDigits:1}):'–','km',0)}</div><div class="tun"><button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button></div>`
+  F.innerHTML=z.ok?`<p class="lauf-ok">${mm(z.sek||0)} Min eingetragen. ${z.weg&&z.km?'Den Puls zeigt deine Uhr.':'Puls und Strecke stehen auf deiner Uhr.'}</p><div class="stell">${st('min',Math.round((z.sek||60)/60),'Minuten',1)}</div><div class="stell">${st('puls',z.puls||'–','Ø Puls',60)}${st('km',z.km?z.km.toLocaleString('de-DE',{minimumFractionDigits:1}):'–','km',0)}</div><div id="l-weg"></div><div class="tun"><button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button></div>`
   :`<div class="laufzeit"><small id="l-ph"></small><b id="l-zeit"></b><div class="balken">${ph.map(x=>`<i style="flex:${x[1]}" class="${/^(Schnell|Zügig)$/.test(x[0])?'s':''}"><u></u></i>`).join('')}</div><small id="l-rest"></small></div>
-  ${p.runden&&!z.an&&!z.vor?`<div class="stell">${st('runden',z.runden,'Runden',6)}</div>`:''}<div class="tun"><button class="haupt" id="lstart">${z.an?'Pause':I.play+(z.vor?'Weiter':'Start')}</button><button class="neben" id="lfertig">${z.vor||z.an?'Lauf beenden':'Schon gelaufen, eintragen'}</button></div>`;
-  let alt=-1;const schau=()=>{if(!lauf||ids()[lauf.i]!=id||z.ok||!$('#l-zeit'))return clearInterval(reihe);const v=verg();let s=v,k=0;while(k<ph.length-1&&s>=ph[k][1])s-=ph[k++][1];$('#l-ph').textContent=ph[k][0]+(ph[k][2]?` · ${ph[k][2]}`:id=='laufen'?k?' · Puls um 160':' · Puls um 140':'');$('#l-zeit').textContent=mm(Math.ceil(Math.max(0,ph[k][1]-s)));$('#l-rest').textContent=ph.length>1||v>1?`${mm(v)} von ${mm(ges)}`:'\u00a0';
-    [...F.querySelectorAll('.balken u')].forEach((u,j)=>u.style.width=(j<k?100:j>k?0:Math.min(100,s/ph[k][1]*100))+'%');if(alt>=0&&k!=alt){piep(/^(Schnell|Zügig)$/.test(ph[k][0])?3:1);melde(ph[k][0],`${mm(ph[k][1])} Minuten`)}alt=k;if(v>=ges&&z.an)ende(ges)};
-  const ende=s=>{z.sek=Math.round(s);z.ok=1;z.an=0;D.sichern();alarm('Geschafft',p.name);seg();male()};
-  clearInterval(reihe);if(!z.ok){schau();reihe=setInterval(schau,250)}
+  ${p.runden&&neu?`<div class="stell">${st('runden',z.runden,'Runden',6)}</div>`:''}${neu?'<div id="l-weg"></div>':z.weg?'<button class="neben breit" id="lkarte">Karte zeigen</button>':''}<div class="tun"><button class="haupt" id="lstart">${z.an?'Pause':I.play+(z.vor?'Weiter':'Start')}</button><button class="neben" id="lfertig">${z.vor||z.an?'Lauf beenden':'Schon gelaufen, eintragen'}</button></div>`;
+  let alt=-1;const schau=()=>{if(!lauf||ids()[lauf.i]!=id||z.ok||!$('#l-zeit'))return clearInterval(reihe);const v=verg(),mit=!!z.weg&&WEG.laeuft();if(mit&&!z.ein&&ph.length>2){ph[0][1]=WEG.einlaufen(v,soll);if(v>=ph[0][1])z.ein=ph[0][1]}const ges=summe();
+    let s=v,k=0;while(k<ph.length-1&&s>=ph[k][1])s-=ph[k++][1];$('#l-ph').textContent=ph[k][0]+(ph[k][2]?` · ${ph[k][2]}`:id=='laufen'?k?' · Puls um 160':' · Puls um 140':'');$('#l-zeit').textContent=mm(Math.ceil(Math.max(0,ph[k][1]-s)));$('#l-rest').textContent=ph.length>1||v>1?`${mm(v)} von ${mm(ges)}`:'\u00a0';
+    [...F.querySelectorAll('.balken u')].forEach((u,j)=>u.style.width=(j<k?100:j>k?0:Math.min(100,s/ph[k][1]*100))+'%');if(alt>=0&&k!=alt){if(mit)WEG.phase(ph,k,v);else piep(/^(Schnell|Zügig)$/.test(ph[k][0])?3:1);melde(ph[k][0],`${mm(ph[k][1])} Minuten`)}alt=k;
+    // Mit Strecke ist der Lauf zu Ende, wenn man zu Hause ist, sonst nach der Zeit
+    const nachZeit=!mit||WEG.takt(v,ph,k,s);if(v>=ges&&z.an&&nachZeit)ende(ges)};
+  const ende=s=>{if(z.ok)return;z.sek=Math.round(s);z.ok=1;z.an=0;const km=WEG.schluss(s);if(km)z.km=km;D.sichern();alarm('Geschafft',p.name);seg();male()},pause=()=>{if(z.an){z.vor=verg();z.an=0;WEG.pause(true)}else{z.an=Date.now();if(!z.vor){if(!WEG.start(z))uhrApp(summe())}else if(z.weg){WEG.weiter(z);WEG.pause(false)}}D.sichern();male()};
+  laufRuf={verg,ende,pause,schau};clearInterval(reihe);if(!z.ok){schau();reihe=setInterval(schau,250)}
+  if(neu&&!z.ok)WEG.vorher($('#l-weg'),id,Math.round(summe()/60),ph,z);else if(z.ok&&z.weg)WEG.nachher($('#l-weg'),z);else if(z.an&&z.weg&&!WEG.laeuft())WEG.weiter(z);
   F.onclick=e=>{const s=e.target.closest('.stepper button');if(s){const w=s.parentNode.dataset.was;const vor=D.verlauf(id).at(-1)?.s[0]||[];if(w=='min')z.sek=Math.max(60,Math.min(10800,(Math.round(z.sek/60)+ +s.dataset.d)*60));else if(w=='km')z.km=z.km?Math.round(Math.min(30,Math.max(.5,z.km+.1*s.dataset.d))*10)/10:vor[2]||6;else z[w]=w=='runden'?Math.min(10,Math.max(6,z[w]+ +s.dataset.d)):z[w]?Math.min(210,Math.max(60,z[w]+ +s.dataset.d)):vor[0]||140;D.sichern();male()}
-    else if(e.target.closest('#lstart')){ton(true);if(z.an){z.vor=verg();z.an=0}else{z.an=Date.now();if(!z.vor)uhrApp(ges)}D.sichern();male()}
-    else if(e.target.closest('#lfertig'))ende(verg()>30?verg():ges);else if(e.target.closest('#weiter'))ids().every(komplett)?abschluss():uebung(folge())}}
+    else if(e.target.closest('#lstart')){ton(true);pause()}else if(e.target.closest('#lkarte')){ton(true);WEG.weiter(z);if(!z.an)WEG.pause(true)}
+    else if(e.target.closest('#lfertig'))ende(verg()>30?verg():summe());else if(e.target.closest('#weiter'))ids().every(komplett)?abschluss():uebung(folge())}}
 
 /* ---------- Abschluss ---------- */
 // Aus einem laufenden Training eine Einheit machen: nur was abgehakt ist, zaehlt
@@ -185,7 +192,7 @@ function einheitAus(l,ende){const U={},neu=[];
 const zuletzt=l=>Math.max(l.beginn,...Object.values(l.ueb).flatMap(z=>[z.an||0,...(z.s||[]).map(x=>x.t||0)]));
 // Vergessen zu beenden: die geschafften Saetze landen trotzdem im Tagebuch
 function offenSichern(){const d=D.daten(),l=d.laufend;if(!l)return;const{U,s}=einheitAus(l,zuletzt(l));d.laufend=null;if(Object.keys(U).length)D.eintragen(s);D.sichern()}
-function abschluss(){const l=lauf,d=D.daten(),ganz=liste(l).every(komplett);timerAus();const{U,neu,s:neuS}=einheitAus(l,Date.now());d.laufend=null;D.sichern();if(!Object.keys(U).length){clearInterval(reihe);return start()}D.eintragen(neuS);navigator.storage?.persist?.().catch(()=>{});
+function abschluss(){WEG.aus();const l=lauf,d=D.daten(),ganz=liste(l).every(komplett);timerAus();const{U,neu,s:neuS}=einheitAus(l,Date.now());d.laufend=null;D.sichern();if(!Object.keys(U).length){clearInterval(reihe);return start()}D.eintragen(neuS);navigator.storage?.persist?.().catch(()=>{});
   const n=new Set(d.sitzungen.filter(s=>s.tag>=tagDerWoche(1,0)).map(s=>s.wt)).size;lauf=null;wachAus();B.halt();clearInterval(reihe);
   $('#training').hidden=true;$('#fertig').hidden=false;document.body.classList.remove('train');scrollTo(0,0);
   const N=Math.max(n,wochenPlan(D).length);$('#stapel').innerHTML=Array.from({length:N},(_,i)=>`<i class="${N-i<n?'da':N-i==n?'da neu':''}"></i>`).join('');
@@ -195,7 +202,7 @@ function abschluss(){const l=lauf,d=D.daten(),ganz=liste(l).every(komplett);time
   // Zu frueh beendet? Ein Tipp holt das Training zurueck.
   const w=$('#f-doch');w.hidden=ganz;w.onclick=()=>{D.austragen(neuS);D.daten().laufend=l;training(l.wt,l.i,l.kurz,!!l.ohne,l.tag)}}
 $('#f-ok').onclick=()=>heim();
-$('#zu').onclick=()=>{timerAus();clearInterval(reihe);const l=lauf;if(l&&!Object.keys(l.ueb).some(id=>l.ueb[id].ok||l.ueb[id].an||l.ueb[id].vor||l.ueb[id].s?.some(x=>x.ok))){D.daten().laufend=null;D.sichern()}else if(l){l.zu=1;D.sichern()}start()};
+$('#zu').onclick=()=>{timerAus();WEG.aus();clearInterval(reihe);const l=lauf;if(l&&!Object.keys(l.ueb).some(id=>l.ueb[id].ok||l.ueb[id].an||l.ueb[id].vor||l.ueb[id].s?.some(x=>x.ok))){D.daten().laufend=null;D.sichern()}else if(l){l.zu=1;D.sichern()}start()};
 $('#beenden').onclick=()=>lauf&&abschluss();
 
 /* ---------- Deine Figur (src/koerper.js) ---------- */
