@@ -150,3 +150,4 @@ body:before,.gross>header:after{content:"";position:fixed;inset:0 0 auto;height:
 @media(max-height:700px){.w-vor{height:176px}#wd-weg svg{width:84px;height:84px}#wd-weg b{font-size:44px}#w-unten>*+*{margin-top:9px}}
 @media(max-width:360px){.w-orte button{padding:0 9px;font-size:14px}}
 #weg .zwei button{flex-basis:110px}@media(max-height:600px){#w-unten{max-height:66svh}}
+.w-ton{display:flex;align-items:center;gap:12px}.w-ton small{font-size:15px;color:var(--grau)}.w-ton .w-orte{flex:1;min-width:0;gap:4px}.w-ton .w-orte button{padding:0 8px;font-size:14px}

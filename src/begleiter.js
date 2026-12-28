@@ -19,7 +19,8 @@ export class Begleiter{
   start(){const r=this.r,n=r.wege.find(([e])=>e.i>=0&&e.name)?.[0].name,p=bei(r,0),q=bei(r,60),w=['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'][Math.round(((Math.atan2(q[0]-p[0],q[1]-p[1])*180/Math.PI+360)%360)/45)%8];
     this.sag('info',`Los geht's. ${this.modus=='runde'?`${komma(r.len/1000)} Kilometer`:'Erst einlaufen, dann Sprints'}. Lauf Richtung ${w}${n?`, ${n}`:''}.`,1)}
   nimm(r){this.r=r;this.s=0;this.A=abzweige(r).filter(a=>!r.sprint||a.s<=r.sprint[0]+2||a.s>=r.sprint[1]-2);this.rueck=0;this.neben=0;this.nebenSeit=null;this.neuNr++}
-  sag(art,text,wichtig=0){(wichtig?this.sagt:this.info).push({art,text})}
+  // weg = reine Wegansage, mehr = Wegansage am Ende des Satzes: beides kann man abstellen
+  sag(art,text,wichtig=0,weg=0,mehr=''){(wichtig?this.sagt:this.info).push({art,text,weg,mehr})}
   // Was jetzt gesprochen werden soll. Nebensachen warten, bis keine Abzweigung ansteht.
   hole(){const n=this.naechste();if(this.info.length&&!this.sagt.length&&!(n&&n.d<75&&n.d>-12))this.sagt.push(this.info.shift());return this.sagt.splice(0)}
   get rest(){return Math.max(0,this.r.len-this.s)}
@@ -58,7 +59,7 @@ export class Begleiter{
   // Erste Anweisung nach dem Umplanen
   zuerst(um){const a=this.naechste(),nah=a&&a.wo&&a.d<160;if(nah)a.a.vor=1;return`${um?' Dreh um.':''}${nah?` In ${runde10(a.d)} Metern ${ansage(a)}${a.name?`, ${a.name}`:''}.`:um?'':' Erst mal geradeaus weiter.'}`}
   // Vom Weg abgekommen (oder umgedreht): von hier aus neu
-  neu(grund,v){this.nebenSeit=null;const w=this.vonHier(Math.max(200,((this.modus=='heim'?this.heimBis:this.ziel)-v)/this.T),grund!='zurueck');if(!w){this.neben=999;return false}this.sag('neu',`Neue Strecke.${this.zuerst(w.um)}`,1);return true}
+  neu(grund,v){this.nebenSeit=null;const w=this.vonHier(Math.max(200,((this.modus=='heim'?this.heimBis:this.ziel)-v)/this.T),grund!='zurueck');if(!w){this.neben=999;return false}this.sag('neu',`Neue Strecke.${this.zuerst(w.um)}`,1,1);return true}
   // Knoepfe unterwegs: min mehr oder weniger, null = direkt heim
   aendern(min,v){if(this.modus!='runde'&&min!=null)return false;const z=min==null?v:Math.max(v+60,this.ziel+min*60),n=umplanen(this.k,this.heim,min==null?0:(z-v)/this.T,{dunkel:this.dunkel,alt:this.r,ab:this.s});if(!n)return false;
     if(min==null){this.modus='heim';this.heimBis=v+n.muehe*this.T}else{this.ziel=z;this.halb=this.halb||v/z>.5}this.nimm(n);this.sag('info',`${min==null?'Direkt nach Hause':'Neue Runde'}. Noch ${komma(n.len/1000)} Kilometer, um ${this.uhrzeit(this.restZeit)} bist du zurück.`,1);return true}
@@ -71,7 +72,7 @@ export class Begleiter{
   // Die App meldet jede neue Phase (Schnell, Gehen ...). ph = alle Phasen, i = die neue
   phase(ph,i,v){const[n,sek,info]=ph[i],slow=n=='Gehen'||n=='Locker';
     // Nach dem letzten Sprint geht es heim, die letzte Gehpause ist schon der Anfang davon
-    if(this.modus=='sprint'&&n!='Schnell'&&n!='Mittel'&&!ph.slice(i).some(x=>x[0]=='Schnell')){this.modus='heim';const m=ph.slice(i).reduce((a,x)=>a+(x[0]=='Auslaufen'?x[1]/this.T:meter(x)),0);this.heimBis=v+m*this.T;const w=this.vonHier(m);if(!w)this.s=this.r.sprint[1];return this.sag('info',`Das war der letzte Sprint. ${n=='Gehen'?'Erst gehen, dann':'Jetzt'} locker nach Hause.${this.zuerst(w?.um)}`,1)}
+    if(this.modus=='sprint'&&n!='Schnell'&&n!='Mittel'&&!ph.slice(i).some(x=>x[0]=='Schnell')){this.modus='heim';const m=ph.slice(i).reduce((a,x)=>a+(x[0]=='Auslaufen'?x[1]/this.T:meter(x)),0);this.heimBis=v+m*this.T;const w=this.vonHier(m);if(!w)this.s=this.r.sprint[1];return this.sag('info',`Das war der letzte Sprint. ${n=='Gehen'?'Erst gehen, dann':'Jetzt'} locker nach Hause.`,1,0,this.zuerst(w?.um))}
     if(n=='Auslaufen')return this.sag('info','Jetzt locker auslaufen.',1);
     if(this.modus=='hin'&&n!='Einlaufen'){this.modus='sprint';this.g=this.anker=null;this.ri=1;this.soll=0}
     if(n=='Zügig')return this.sag('schnell',`Jetzt zügig, die letzten ${Math.round(sek/60)} Minuten.`,1);
@@ -87,8 +88,8 @@ export class Begleiter{
     for(let i=0;i<this.A.length;i++){const a=this.A[i],d=a.s-s;if(a.weg)continue;if(d>130)break;if(d<-12){a.weg=1;continue}
       if(a.quer){if(!a.da&&d<48&&d>4){a.da=1;this.sag('quer','Achtung, gleich über die Straße.',1)}continue}
       const nah=Math.max(15,V*5.5)+Math.min(this.roh.genau,16)*.35,fern=klemm(V*25,45,105),v0=this.A.slice(0,i).reverse().find(x=>!x.quer),n=this.A.slice(i+1).find(x=>!x.quer&&x.wo!='geradeaus');
-      if(d<=nah){if(!a.da){a.da=1;const nn=n&&n.s-a.s<55?`, dann in ${runde10(n.s-a.s)} Metern ${ansage(n)}`:'';if(n&&nn)n.vor=1;this.sag(a.wo=='umdrehen'?'um':/links/.test(a.wo)?'links':/rechts/.test(a.wo)?'rechts':'info',a.wo=='geradeaus'?'Geradeaus weiter.':`Jetzt ${ansage(a)}${a.name?`, ${a.name}`:''}${a.dann?`, gleich danach ${a.dann}`:nn}.`,1)}}
-      else if(!a.vor&&d<=fern&&d>nah+18&&a.wo!='geradeaus'&&!(v0&&!v0.weg&&v0.s>s)){a.vor=1;this.sag('vor',`In ${runde10(d)} Metern ${ansage(a)}${a.name?`, ${a.name}`:''}.`,1)}}}
+      if(d<=nah){if(!a.da){a.da=1;const nn=n&&n.s-a.s<55?`, dann in ${runde10(n.s-a.s)} Metern ${ansage(n)}`:'';if(n&&nn)n.vor=1;this.sag(a.wo=='umdrehen'?'um':/links/.test(a.wo)?'links':/rechts/.test(a.wo)?'rechts':'info',a.wo=='geradeaus'?'Geradeaus weiter.':`Jetzt ${ansage(a)}${a.name?`, ${a.name}`:''}${a.dann?`, gleich danach ${a.dann}`:nn}.`,1,1)}}
+      else if(!a.vor&&d<=fern&&d>nah+18&&a.wo!='geradeaus'&&!(v0&&!v0.weg&&v0.s>s)){a.vor=1;this.sag('vor',`In ${runde10(d)} Metern ${ansage(a)}${a.name?`, ${a.name}`:''}.`,1,1)}}}
 
   /* ---------- Merken ---------- */
   stand(){const r=this.r;return{k:this.k.id,w:packe(r.wege),...(r.sprint?{sp:r.sprint.map(Math.round),l:packe(r.linie),wie:r.wie}:{}),m:this.modus,s:Math.round(this.s),weit:Math.round(this.weit),getan:Math.round(this.getan),hoch:Math.round(this.hoch),T:this.T,T0:this.T0,ziel:this.ziel,heim:this.heim,d:+this.dunkel,kms:this.kms.map(Math.round),hb:this.heimBis,ha:+this.halb,gp:this.geprueft,g:this.g,da:+this.da,spur:this.spur.filter((_,i)=>i%3==0).map(p=>[Math.round(p[0]),Math.round(p[1])])}}
