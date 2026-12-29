@@ -121,7 +121,7 @@ export class Buehne{
     else if(R&&!o&&h>w)this.passung=Math.max(1,R[2]*h/2/Math.tan(this.cam.fov*rad/2)/(u.kam.bis[2]*this.zoom*this.abstand)/(w/2-4))
     this.cam.setViewOffset(w,h,(this.mitteX||0)*w,this.mitteY*h,w,h);this.cam.updateProjectionMatrix()}
   // Bildtakt: Zeitschritte rasten auf den Takt des Displays ein, damit nichts zittert
-  los(){if(this.laeuft||this.still)return;this.laeuft=true;const nr=this.nr=(this.nr||0)+1;let v=0,takt=1000/60,rest=0;const f=j=>{if(!this.laeuft||nr!==this.nr)return;const roh=v?j-v:takt;v=j;
+  los(){if(this.laeuft||this.taschenmodus)return;this.laeuft=true;const nr=this.nr=(this.nr||0)+1;let v=0,takt=1000/60,rest=0;const f=j=>{if(!this.laeuft||nr!==this.nr)return;const roh=v?j-v:takt;v=j;
       if(roh<60&&roh>5){const n=Math.max(1,Math.round(roh/takt)),e=roh/n;if(Math.abs(e-takt)<takt*.35)takt+=(e-takt)*.05;else if(n==1)takt+=(roh-takt)*.05}
       const n=Math.max(1,Math.round((roh+rest)/takt));let dt=n*takt;rest=Math.max(-takt,Math.min(takt,rest+roh-dt));dt=Math.min(50,dt)/1000;
       this.bild(j,dt);this.messen(roh);this.nach?.(j);requestAnimationFrame(f)};requestAnimationFrame(f)}
