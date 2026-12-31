@@ -32,7 +32,7 @@ export function leichtDran(){const z={},o=new Set();for(const s of D.daten().sit
 // Nach dem Training: was heute passiert ist
 export function bilanz(s){const S=D.daten().sitzungen,n=S.length,kg=bewegt(s.ueb),r=[];if(kg)r.push(`${masse(kg)} bewegt.`);if(n==1)r.push('Der Anfang ist gemacht.');else if(MARKEN.includes(n))r.push(`Das war deine ${n}. Einheit.`);if(s.kurz)r.push('Die kurze Version zählt genauso.');return r.join(' ')}
 // Vergleich eines Satzes mit dem gleichen Satz vom letzten Mal
-export function mehr(id,k,g,w){const a=D.verlauf(id).at(-1)?.s[k]||PLAN[id].stand?.[k];if(!a)return null;if(g>a[0])return{kurz:'↑',lang:'mehr Gewicht als letztes Mal'};if(g==a[0]&&w>a[1])return{kurz:`+${w-a[1]}`,lang:`${w-a[1]} mehr als letztes Mal`};return null}
+export function mehr(id,k,g,w){const p=PLAN[id],a=D.verlauf(id).at(-1)?.s[k]||!p.folge&&p.stand?.[k];if(!a)return null;if(g>a[0])return{kurz:'↑',lang:'mehr Gewicht als letztes Mal'};if(g==a[0]&&w>a[1])return{kurz:`+${w-a[1]}`,lang:`${w-a[1]} mehr als letztes Mal`};return null}
 // Figur vom Anfang gegen heute, groesste Veraenderungen zuerst. Auch Rueckschritte stehen da.
 export function koerperWeg(a,b,namen){const r=Object.keys(namen).filter(k=>a[k]!=null&&b[k]!=null).map(k=>[k,b[k]-a[k]]).filter(x=>Math.abs(x[1])>=(x[0]=='kfa'?.5:2)).sort((x,y)=>Math.abs(y[1])*(y[0]=='kfa'?4:1)-Math.abs(x[1])*(x[0]=='kfa'?4:1)).slice(0,3);
   return r.map(([k,d])=>`${namen[k]} ${d>0?'+':'−'}${de(Math.abs(d),k=='kfa'?1:0)}${k=='kfa'?' %':''}`).join(' · ')}

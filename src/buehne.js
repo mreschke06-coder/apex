@@ -13,7 +13,7 @@ T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.
 // Wo die Figur ihrer Hand oder dem Gewicht nachschaut
 // Griff, Seil oder Matte dicht am Kopf: hier dreht er ihn kaum
 const ENG=new Set(['facepull','schulterdruecken','latzug','trizeps','trizepsKopf','deadbug','beinheben','sideplank','hueftheber','unterarmstuetz']);
-const SIEHT={curls:'L',hammercurls:'L',seitheben:'L',russiantwist:'L'};
+const SIEHT={curls:'L',curls37:'L',hammercurls:'L',seitheben:'L',russiantwist:'L'};
 const STUFEN=[3,2.6,2.25,2,1.75,1.5,1.3];
 export const PHASEN={brustpresse:['Drücken','Halten','Zurück'],std:['Ziehen','Halten','Zurück']};
 // Studio: Panorama als Hintergrund, Lichtkarte fuer Spiegelungen, gerechneter Boden (tools/studio.py, tools/licht.py)

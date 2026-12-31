@@ -176,3 +176,4 @@ function lauf(k){const gz=k>1?1.16:.94,gy=k>1?.95:.92,schritt=1.95*gz;
 // Platzbedarf im Bild ueber die ganze Bewegung: hoechster Punkt, unterster wichtiger Punkt (Meter), halbe Breite. Damit passt die App jede Uebung in den freien Raum ein.
 STAND.raum=[1.80,.80,.36];
 for(const[id,r]of Object.entries({latzug:[1.73,.57,.58],schulterdruecken:[2.07,.93,.47],facepull:[1.86,.86,.55],trizeps:[1.76,.76,.42],trizepsKopf:[2.03,.80,.57],seitheben:[1.79,.76,.74],rudern:[1.43,.43,.48],brustpresse:[1.43,.42,.57],brustpresseEinarm:[1.43,.42,.57],curls:[1.80,.80,.45],hammercurls:[1.80,.80,.45],russiantwist:[.92,.02,.50],sideplank:[1.45,.0,.75],hueftheber:[1.45,.0,.75],unterarmstuetz:[.72,-.14,1.16],deadbug:[.85,-.14,.95],beinheben:[.86,-.12,.84],laufen:[1.75,.18,.56],intervalle:[1.75,.18,.56]}))if(UEB[id])UEB[id].raum=r;
+UEB.curls37=UEB.curls;

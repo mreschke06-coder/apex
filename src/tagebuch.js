@@ -8,7 +8,7 @@ const de=(x,n=0)=>x.toLocaleString('de-DE',{maximumFractionDigits:n}),I=(d)=>`<s
 const PFEIL='M9 5.500l6.500 6.500L9 18.500',ZURUECK='M15 5.500L8.500 12 15 18.500',ZU='M6 6l12 12M18 6L6 18',MINUS='M6 12h12',PLUS='M6 12h12M12 6v12',HAKEN='M5 12.500l4.600 4.600L19 7.500';
 // Muskelgruppen fuer die Wochenansicht: Name, Muskeln, Blickrichtung der Kamera [Drehung, Hoehe, Abstand], Ziel
 export const GRUPPE=[['Brust',['brustUnten','brustOben'],[22,5,1.75],[0,1.34,.05]],['Rücken',['latissimus','trapezMitte','trapezUnten','rotatoren'],[196,8,1.95],[0,1.27,-.02]],['Vordere Schulter',['schulterVorn'],[34,6,1.6],[.06,1.40,.02]],['Seitliche Schulter',['schulterSeite'],[74,6,1.6],[.08,1.38,0]],['Hintere Schulter',['schulterHinten'],[150,9,1.6],[.06,1.40,-.03]],['Bizeps',['bizeps','brachialis'],[30,5,1.7],[.10,1.22,.02]],['Trizeps',['trizeps'],[128,6,1.7],[.10,1.24,0]],['Bauch',['bauch','schraege'],[16,3,1.7],[0,1.10,.05]]];
-const anteil=(id,m)=>UEB[id].haupt.some(x=>m.includes(x))?1:UEB[id].neben.some(x=>m.includes(x))?.5:0;
+const anteil=(id,m)=>(UEB[id].haupt.some(x=>m.includes(x))?1:UEB[id].neben.some(x=>m.includes(x))?.5:0)*(PLAN[id].zaehlt||1);
 // Alle Trainingstage einer Woche, ohne die freien
 export const wochenPlan=(D,mo=D.montag())=>[1,2,3,4,5,6].map(t=>{const x=new Date(mo);x.setDate(x.getDate()+t-1);return tagPlan(t,D.ohne(D.tag(x)))}).filter(Boolean);
 // Saetze je Gruppe: Hauptmuskel zaehlt ganz, mithelfender Muskel halb

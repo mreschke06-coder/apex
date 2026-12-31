@@ -34,7 +34,7 @@ B.ansicht=an=>{$('#ansicht').hidden=!an;if(an)gesteWeg()};$('#ansicht').onclick=
 function geste(){let n=3;try{n=+localStorage.getItem('stetig-kugel')||0}catch{}if(n>2)return;const g=$('#geste');g.hidden=false;setTimeout(()=>g.hidden=true,5600);try{localStorage.setItem('stetig-kugel',n+1)}catch{}}
 function gesteWeg(){$('#geste').hidden=true;try{localStorage.setItem('stetig-kugel',9)}catch{}}
 setInterval(()=>{if(!B.fps||document.hidden)return;const e=$('#takt');e.hidden=false;e.textContent=`3D läuft gerade mit ${Math.round(B.fps)} Bildern pro Sekunde`+(B.fps>24&&B.fps<36?'. Ist der Stromsparmodus an? Er begrenzt auf 30.':'.')},2000);
-function zeige(id){document.documentElement.style.setProperty('--vorab',`url(bilder/${id}.webp)`);bereit.then(()=>{const p=PLAN[id];groesse();B.zoom*={curls:1.14,hammercurls:1.14,laufen:1.2,intervalle:1.2,...(lauf?{}:{deadbug:1.05})}[id]||1;B.linienAn=!!lauf;B.zeige(id,{tempo:p.tempo||[2,1,3],platte:p.art=='platte'?Math.round(D.letzter(id)[0][0]):undefined,dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
+function zeige(id){document.documentElement.style.setProperty('--vorab',`url(bilder/${id}.webp)`);bereit.then(()=>{const p=PLAN[id];groesse();B.zoom*={curls:1.14,curls37:1.14,hammercurls:1.14,laufen:1.2,intervalle:1.2,...(lauf?{}:{deadbug:1.05})}[id]||1;B.linienAn=!!lauf;B.zeige(id,{tempo:p.tempo||[2,1,3],platte:p.art=='platte'?Math.round(D.letzter(id)[0][0]):undefined,dauer:ruhig?0:2600});B.los();document.body.classList.add('da')})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)B.halt();else{B.los();wach();if(B.verloren)setTimeout(retten,4000)}});
 canvas.addEventListener('webglcontextlost',()=>setTimeout(retten,6000));
 // Kommt die Grafik nicht von selbst zurueck, einmal neu laden. Ein laufendes Training geht danach weiter.
@@ -95,20 +95,20 @@ function linie(w){const W=64,H=20,a=Math.min(...w),b=Math.max(...w),r=b-a||1,k=w
 function training(t,i,kurz=0,o=ohne(t),tg=tagDerWoche(t)){const d=D.daten();if(d.laufend&&(d.laufend.wt!=t||d.laufend.tag!=tg||!!d.laufend.ohne!=!!o))offenSichern();d.laufend||={wt:t,tag:tg,beginn:Date.now(),ueb:{},i,kurz,...(o?{ohne:1}:{})};lauf=d.laufend;D.laufStellen(tg);delete lauf.zu;lauf.i=i||naechste(lauf)||0;D.sichern();
   document.body.classList.add('train');$('#start').hidden=true;$('#training').hidden=false;$('#training').prepend(halter);scrollTo(0,0);ton(true);wach();uebung(lauf.i);geste()}
 const liste=l=>l.kurz?kurzPlan(l.wt,l.ohne):tagPlan(l.wt,l.ohne).ueb,ids=()=>liste(lauf);
-const zustand=id=>{const p=PLAN[id];if(!lauf.ueb[id]){const r=D.runter(id,lauf.tag);if(r)lauf.ueb[id]={s:Array.from({length:D.saetze(id)},()=>({g:r.g,w:r.w,ok:0})),a:0,hin:{text:r.text,grund:r.grund,alt:D.vorlage(id,D.saetze(id))}}}return lauf.ueb[id]??={s:D.vorlage(id,D.saetze(id)).map(x=>({g:x[0],w:x[1],ok:0})),a:0,runden:p.runden}};
+const zustand=id=>{const p=PLAN[id];if(!lauf.ueb[id]){const r=D.runter(id,lauf.tag);if(r)lauf.ueb[id]={s:Array.from({length:D.saetze(id)},(_,k)=>({g:r.g,w:p.folge?.[k]??r.w,ok:0})),a:0,hin:{text:r.text,grund:r.grund,alt:D.vorlage(id,D.saetze(id))}}}return lauf.ueb[id]??={s:D.vorlage(id,D.saetze(id)).map(x=>({g:x[0],w:x[1],ok:0})),a:0,runden:p.runden}};
 const komplett=id=>{const z=lauf.ueb[id];return!!z&&(PLAN[id].art=='lauf'?!!z.ok:z.s.every(x=>x.ok))};
 const naechste=l=>{const u=liste(l),k=u.findIndex(id=>{const z=l.ueb[id];return!z||(PLAN[id].art=='lauf'?!z.ok:!z.s.every(x=>x.ok))});return k<0?0:k};
 function uebung(i){lauf.i=i;const id=ids()[i],p=PLAN[id];if(p.art!='lauf'||!lauf.uhr)timerAus();if(p.art!='lauf')zustand(id);else lauf.ueb[id]??={runden:p.runden};D.sichern();zeige(id);
   $('#seg').innerHTML=ids().map((x,k)=>`<button data-i="${k}" class="${k==i?'an':''}${komplett(x)?' ok':''}" aria-label="${esc(PLAN[x].name)}"><i></i></button>`).join('');
   $('#seg').onclick=e=>{const b=e.target.closest('button');if(b)uebung(+b.dataset.i)};
   $('#u-name').textContent=p.name;$('#u-tipp').textContent=p.tipp||'';notiz();$('#u-verlauf').onclick=()=>TB.verlauf(id);
-  $('#u-ziel').textContent=p.art=='lauf'?p.kurz:`${zustand(id).s.length} × ${stufe(p,id)||(p.von==p.bis?p.bis:p.von+'–'+p.bis)}${p.art=='zeit'?' s':''}${p.zusatz?' '+p.zusatz:''} · ${p.pause<90?p.pause+' s':(p.pause%60?Math.floor(p.pause/60)+':'+String(p.pause%60).padStart(2,'0'):p.pause/60)+' Min'} Pause`;
+  $('#u-ziel').textContent=p.art=='lauf'?p.kurz:`${p.folge?p.folge.slice(0,zustand(id).s.length).join(' · '):`${zustand(id).s.length} × ${stufe(p,id)||(p.von==p.bis?p.bis:p.von+'–'+p.bis)}`}${p.art=='zeit'?' s':''}${p.zusatz?' '+p.zusatz:''} · ${p.pause<90?p.pause+' s':(p.pause%60?Math.floor(p.pause/60)+':'+String(p.pause%60).padStart(2,'0'):p.pause/60)+' Min'} Pause`;
   const T=p.tempo;$('#tempo').hidden=!T;if(T)$('#tempo').innerHTML=[p.weg,'Halten','Zurück'].map((n,k)=>`<span style="flex:${Math.max(T[k],.9)}"${T[k]?'':' class="null"'}><i></i>${n} ${T[k]} s</span>`).join('');
   rest();male()}
 // Empfehlungen zur Uebung. Sie stehen nur da, bis der erste Satz abgehakt ist: danach soll sich die Liste nicht mehr aendern.
-const begonnen=id=>{const z=lauf.ueb[id];return!!z&&!!(z.ok||z.an||z.vor||z.s?.some(s=>s.ok))};
+const begonnen=id=>{const z=lauf.ueb[id];return!!z&&!!(z.ok||z.an||z.vor||z.s?.some(s=>s.ok||s.halb))};
 function raete(id){const an=D.rat(),frei=!begonnen(id),R=Object.entries(RAT),
-    neu=frei?R.filter(([k,r])=>!an[k]&&r.bei==id&&D.verlauf(id).length>=(r.ab||0)):[],alt=frei?R.filter(([k,r])=>an[k]&&(r.zurueck||r.bei)==id&&!Object.values(r.wird||{}).flat().some(begonnen)):[];
+    neu=frei?R.filter(([k,r])=>!an[k]&&r.bei==id&&D.verlauf(id).length>=(r.ab||0)&&!(r.abTag>lauf.tag)):[],alt=frei?R.filter(([k,r])=>an[k]&&(r.zurueck||r.bei)==id&&!Object.values(r.wird||{}).flat().some(begonnen)):[];
   // Nur neu malen, wenn sich etwas aendert, sonst klappt ein offener Hinweis beim Tippen auf Plus und Minus wieder zu
   const male=(E,h)=>{if(E.stand!==h)E.innerHTML=E.stand=h;E.onclick=setze},setze=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;const r=RAT[k];fuehl();D.ratSetzen(k,!an[k]);D.laufStellen(lauf.tag);for(const x of[r.bei,...Object.keys(r.wird||{})])if(!begonnen(x))delete lauf.ueb[x];const j=ids().indexOf(id);uebung(j<0?Math.min(lauf.i,ids().length-1):j)};
   male($('#u-rat'),neu.map(([k,r])=>`<details><summary>Empfehlung: ${esc(r.text)}</summary><p>${esc(r.grund)}</p><button class="neben" data-k="${k}">Übernehmen</button></details>`).join(''));
@@ -116,20 +116,22 @@ function raete(id){const an=D.rat(),frei=!begonnen(id),R=Object.entries(RAT),
 let phAlt=-2;B.nach=()=>{if(!lauf)return;const p=PLAN[ids()[lauf.i]];if(p.tempo&&B.phase!=phAlt){phAlt=B.phase;[...$('#tempo').children].forEach((e,k)=>e.classList.toggle('an',k==phAlt))}};
 const NAM={min:'Minuten',w:'Wert',g:'Gewicht',runden:'Runden',puls:'Puls',km:'Strecke'};
 const st=(was,wert,einheit,min)=>`<div class="stepper" data-was="${was}"><button data-d="-1" aria-label="${NAM[was]} weniger"${wert<=min?' disabled':''}>${I.minus}</button><div><b>${wert}</b><small>${einheit}</small></div><button data-d="1" aria-label="${NAM[was]} mehr">${I.plus}</button></div>`;
-function male(){const id=ids()[lauf.i],p=PLAN[id],F=$('#feld');raete(id);if(p.art=='lauf')return maleLauf(id,p,F);const z=zustand(id),a=z.a,x=z.s[a],fertig=komplett(id),v0=D.schritt(id)||D.einstieg(id),vs=v0?.runter?null:v0,hin=!fertig&&z.hin,frisch=z.s.every(s=>!s.ok),offen=z.s.filter(s=>!s.ok).length;
+// Stufen wie 3-7: halb = mit dem ersten Arm geschafft, ok = mit beiden
+const arm1=(p,z)=>!!p.folge&&z.s.some(s=>!s.halb&&!s.ok);
+function male(){const id=ids()[lauf.i],p=PLAN[id],F=$('#feld');raete(id);if(p.art=='lauf')return maleLauf(id,p,F);const z=zustand(id),a=z.a,x=z.s[a],fertig=komplett(id),v0=D.schritt(id)||D.einstieg(id),vs=v0?.runter?null:v0,hin=!fertig&&z.hin,frisch=z.s.every(s=>!s.ok&&!s.halb),eins=arm1(p,z),offen=z.s.filter(s=>!s.ok).length;
   {const e=$('#u-warm'),t=warm(id,z);e.textContent=t;e.hidden=!t;const b=$('#u-belegt'),n=folge(),f=frisch&&p.art!='zeit'&&p.art!='koerper'&&n!=lauf.i;b.hidden=!f;if(f){b.textContent=`Gerät besetzt? Erst ${PLAN[ids()[n]].name}`;b.onclick=()=>uebung(n)}}
-  const passt=vs&&z.s.every(s=>s.g==vs.g&&s.w==vs.w);
+  const passt=vs&&z.s.every((s,k)=>s.g==vs.g&&s.w==(p.folge?.[k]??vs.w));
   F.innerHTML=`${hin?`<button class="vorschlag runter" id="bleib"${hin.alt?'':' disabled'}>${I.hoch}<span><b>${esc(hin.text)}</b><small>${esc(hin.grund)}</small></span>${hin.alt?'<em>Rückgängig</em>':''}</button>`:vs?.halt&&frisch?`<button class="vorschlag runter" disabled><span><b>${esc(vs.text)}</b><small>${esc(vs.grund)}</small></span></button>`:vs&&frisch&&!passt?`<button class="vorschlag${vs.g<x.g?' runter':''}" id="nimm">${I.hoch}<span><b>${esc(vs.text)}</b><small>${esc(vs.grund)}</small></span><em>Übernehmen</em></button>`:''}
-  <div class="saetze">${z.s.map((s,k)=>{const m=s.ok&&W.mehr(id,k,s.g,s.w);return`<button data-k="${k}" class="satz${k==a&&!fertig?' an':''}${s.ok?' ok':''}" aria-label="Satz ${k+1}: ${s.w} ${p.art=='zeit'?'Sekunden':'Wiederholungen'}${s.ok?', erledigt':''}${m?', '+m.lang:''}"><small>Satz ${k+1}${s.ok?I.ok:''}</small><b>${s.w}${m?`<sup>${m.kurz}</sup>`:''}</b><em>${p.art=='zeit'?'Sekunden':esc(D.gewicht(p,s.g))||'Wdh.'}</em></button>`}).join('')}</div>
+  <div class="saetze">${z.s.map((s,k)=>{const da=s.ok||eins&&s.halb,m=s.ok&&W.mehr(id,k,s.g,s.w);return`<button data-k="${k}" class="satz${k==a&&!fertig?' an':''}${da?' ok':''}" aria-label="Satz ${k+1}: ${s.w} ${p.art=='zeit'?'Sekunden':'Wiederholungen'}${da?', erledigt':''}${m?', '+m.lang:''}"><small>${p.folge&&da?'':`Satz ${k+1}`}${da?I.ok:''}</small><b>${s.w}${m?`<sup>${m.kurz}</sup>`:''}</b><em>${p.art=='zeit'?'Sekunden':esc(D.gewicht(p,s.g))||'Wdh.'}</em></button>`}).join('')}</div>
   <div class="stell">${st('w',x.w,p.art=='zeit'?'Sek.':'Wdh.',0)}${p.art=='platte'?st('g',x.g,`≈ ${x.g*5} kg`,1):p.art=='kg'?st('g',x.g,'kg',1):p.extra?st('g',x.g,x.g?'kg extra':'ohne Gewicht',0):''}</div>
-  <div class="tun">${fertig?`<button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button>`:p.art=='zeit'?`<button class="haupt" id="satz">${I.play}${uhr?.wechsel?'Seite 2':`Satz ${a+1}`} starten</button>`:`<button class="haupt" id="satz">${x.ok?'Änderung übernehmen':`Satz ${a+1} geschafft`}</button>`}
+  <div class="tun">${fertig?`<button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button>`:p.art=='zeit'?`<button class="haupt" id="satz">${I.play}${uhr?.wechsel?'Seite 2':`Satz ${a+1}`} starten</button>`:`<button class="haupt" id="satz">${x.ok?'Änderung übernehmen':`${p.folge?`Arm ${eins?1:2}: `:''}Satz ${a+1} geschafft`}</button>`}
   ${!fertig&&offen>1?`<button class="neben" id="alle">${offen==z.s.length?'Alle':'Restliche'} ${offen} Sätze so geschafft</button>`:''}</div>`;
   F.onclick=e=>{const k=e.target.closest('.satz'),s=e.target.closest('.stepper button');
     if(k){z.a=+k.dataset.k;male()}
     else if(s){const w=s.parentNode.dataset.was,dd=+s.dataset.d*(p.art=='zeit'?5:1);const neu=Math.max(w=='g'&&!p.extra?1:0,x[w]+dd);
       // Gewicht gilt auch fuer die folgenden offenen Saetze
       if(w=='g')z.s.forEach((q,j)=>{if(j>=a&&!q.ok)q.g=neu});x[w]=neu;D.sichern();male();$(`.stepper[data-was=${w}] button[data-d="${s.dataset.d}"]`)?.focus({preventScroll:true})}
-    else if(e.target.closest('#nimm')){z.s.forEach(q=>{q.g=vs.g;q.w=vs.w});D.sichern();male()}
+    else if(e.target.closest('#nimm')){z.s.forEach((q,k)=>{q.g=vs.g;q.w=p.folge?.[k]??vs.w});D.sichern();male()}
     else if(e.target.closest('#bleib')){if(z.hin?.alt){z.s.forEach((q,j)=>{if(!q.ok&&z.hin.alt[j]){q.g=z.hin.alt[j][0];q.w=z.hin.alt[j][1]}});z.hin=null;D.sichern();male()}}
     else if(e.target.closest('#alle')){z.s.forEach(q=>{if(!q.ok){q.ok=1;q.t=Date.now()}});z.a=z.s.length-1;D.sichern();timerAus();seg();male()}
     else if(e.target.closest('#weiter'))ids().every(komplett)?abschluss():uebung(folge());
@@ -145,15 +147,17 @@ const seg=()=>{[...$('#seg').children].forEach((b,k)=>b.classList.toggle('ok',ko
 // Wie lange es noch dauert, auf 5 Minuten gerundet
 // Planke und Bauchuebungen steigern sich ueber den Plan hinaus: dann gilt, was zuletzt in jedem Satz geschafft wurde
 const stufe=(p,id)=>{if(p.art!='zeit'&&p.art!='koerper'||!D.verlauf(id).length)return 0;const w=Math.min(...D.letzterVoll(id).map(x=>x[1]));return w>p.bis&&isFinite(w)?w:0};
-const satzZeit=p=>{const T=p.tempo||[2,1,3];return p.art=='zeit'?p.zusatz=='je Seite'?p.bis*2+p.pause:p.bis:p.bis*(T[0]+T[1]+T[2]+.5)*(p.zusatz=='je Seite'?2:1)};
+const satzZeit=p=>{const T=p.tempo||[2,1,3];return p.art=='zeit'?p.zusatz=='je Seite'?p.bis*2+p.pause:p.bis:(p.folge?(p.von+p.bis)/2:p.bis)*(T[0]+T[1]+T[2]+.5)*(p.zusatz=='je Seite'?2:1)};
 function rest(){const u=ids(),n=u.filter(id=>!komplett(id)).length,s=u.reduce((a,id)=>{const p=PLAN[id],z=lauf.ueb[id];if(komplett(id))return a;if(p.art=='lauf')return a+p.minuten*60-(z?.vor||0);const o=z?z.s.filter(x=>!x.ok).length:D.saetze(id);return a+o*(satzZeit(p)+p.pause)+(z?.s.some(x=>x.ok)?0:50)},0);$('#u-rest').textContent=n?`Übung ${lauf.i+1} von ${u.length} · noch ca. ${Math.max(5,Math.round(s/300)*5)} Min`:'Alles geschafft'}
-function geschafft(z,p){fuehl();const x=z.s[z.a],war=x.ok;x.ok=1;x.t=Date.now();const n=z.s.findIndex(s=>!s.ok);if(n>=0)z.a=n;let mehr=0;
+function geschafft(z,p){fuehl();const x=z.s[z.a],war=x.ok;
+  if(arm1(p,z)){x.halb=1;x.t=Date.now();const n=z.s.findIndex(s=>!s.halb&&!s.ok);z.a=Math.max(0,n);D.sichern();male();return timer(p.pause,n<0?'Gleich Arm 2':'Pause',null)}
+  x.ok=1;x.t=Date.now();const n=z.s.findIndex(s=>!s.ok);if(n>=0)z.a=n;let mehr=0;
   if(!war){z.hin=null;const l=n>=0&&z.s[n].g>=x.g?D.leichter(p,x.g,x.w):null;if(l){if(l.pause){mehr=l.pause;z.hin={text:l.text,grund:l.grund}}else{z.hin={text:l.text,grund:l.grund,alt:z.s.map(q=>[q.g,q.w])};z.s.forEach(q=>{if(!q.ok){q.g=l.g;q.w=l.w}})}}}
   D.sichern();seg();male();if(!war&&(n>=0||!ids().every(komplett)))timer((n>=0?p.pause:Math.min(p.pause,90))+mehr,'Pause',null)}
 
 /* ---------- Timer: rechnet mit Uhrzeit, laeuft also auch im Hintergrund richtig weiter ---------- */
 let uhr=null,tick=0,vorbei=0;
-function timer(sek,name,dann,o={}){clearTimeout(vorbei);$('#timer').classList.remove('vorbei');$('#timer').setAttribute('role','timer');uhr={ende:Date.now()+sek*1000,ges:sek,name,dann,...o};$('#timer').hidden=false;$('.blatt').classList.add('pause');$('#timer').classList.toggle('halten',!!o.halten);clearInterval(tick);tick=setInterval(zeit,200);merken();zeit();if(!dann)uhrApp(sek)}
+function timer(sek,name,dann,o={}){clearTimeout(vorbei);$('#timer').classList.remove('vorbei');$('#timer').setAttribute('role','timer');uhr={ende:Date.now()+sek*1000,ges:sek,name,dann,...o};$('#timer').hidden=false;$('.blatt').classList.add('pause');$('#timer').classList.toggle('halten',!!o.halten);clearInterval(tick);tick=setInterval(zeit,200);merken();zeit();if(!dann&&sek>19)uhrApp(sek)}
 // Die Pause steht auch im laufenden Training, damit sie einen Neustart der App uebersteht
 function merken(){if(!lauf)return;if(uhr&&!uhr.dann)lauf.pause={ende:uhr.ende,ges:uhr.ges};else delete lauf.pause;D.sichern()}
 function timerAus(){const p=uhr;uhr=null;if(p)merken();clearInterval(tick);clearTimeout(vorbei);$('#timer').hidden=true;$('#timer').classList.remove('vorbei');$('.blatt').classList.remove('pause')}
