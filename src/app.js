@@ -12,9 +12,9 @@ const I={vor:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.50
 const heuteTag=()=>new Date().getDay();
 let wahl=null,wo=0; // anderer Tag, in welcher Woche (0 = diese)
 const jetztTag=()=>wahl??heuteTag();
-const ohne=t=>D.ohne(tagDerWoche(t)),plan=t=>tagPlan(t,ohne(t));
+const ohne=t=>D.ohne(tagDerWoche(t)),plan=t=>tagPlan(t,ohne(t),D.tausch(tagDerWoche(t)));
 // Das naechste Training ab morgen: Plan, ohne Studio?, Wochentag, wie viele Tage bis dahin
-const naechstes=()=>{const d=new Date();for(let n=1;;n++){d.setDate(d.getDate()+1);const o=D.ohne(D.tag(d)),p=tagPlan(d.getDay(),o);if(p)return[p,o,d.getDay(),n]}};
+const naechstes=()=>{const d=new Date();for(let n=1;;n++){d.setDate(d.getDate()+1);const o=D.ohne(D.tag(d)),p=tagPlan(d.getDay(),o,D.tausch(D.tag(d)));if(p)return[p,o,d.getDay(),n]}};
 const dannText=()=>{const[m,o,w,n]=naechstes();return`${n>1?TAGNAME[w]:'Morgen'}: ${m.typ}${o?'':`, ${m.info}`}.`};
 const dauer=(t,u=plan(t).ueb)=>{const mo=D.ausTag(tagDerWoche(1));return Math.round(u.reduce((s,id)=>{const p=PLAN[id];if(p.art=='lauf')return s+p.minuten*60;const w=satzZeit(p);return s+D.saetze(id,mo)*(w+p.pause)+50},0)/300)*5};
 
@@ -53,6 +53,7 @@ function start(){
   else{$('#titel').textContent=t==heuteTag()?'Heute frei':'Frei';$('#info').textContent=`${ohne(t)?'Lust auf mehr? Eine Stunde spazieren ist ideal.':'Erholung gehört dazu.'} ${dannText()}`}
   const k=$('#los');k.hidden=!p||wo>0;const mitten=!!(off&&off.wt==t&&off.tag==tagDerWoche(t)&&!!off.ohne==ohne(t)),fertig=erledigt&&!mitten;k.innerHTML=mitten?I.play+'Weiter trainieren':fertig?'Muskeln dieser Woche':I.play+'Training starten';k.onclick=()=>fertig?TB.woche():training(t,0);
   const kz=$('#kurz');kz.hidden=mitten||!p&&!D.daten().sitzungen.length;kz.textContent=!p?'Muskeln dieser Woche ansehen':fertig?'Noch einmal trainieren':`${ohne(t)&&PLAN[p.ueb[0]].art=='lauf'?'Kein Laufwetter? Core':'Wenig Zeit oder Lust? Kurz'} in ${dauer(t,kurzPlan(t,ohne(t)))} Min`;kz.onclick=()=>!p?TB.woche():training(t,0,fertig?0:1);if(wo){kz.hidden=false;kz.textContent='Zurück zu heute';kz.onclick=heim}
+  {const e=$('#art'),r=p?.ueb.find(i=>PLAN[i].art=='lauf');e.hidden=!r||wo>0||mitten||erledigt;if(!e.hidden)artWahl(e,r,()=>{D.tauschen(tagDerWoche(t));start()})}
   const mo=wo?null:W.moment(p,{fertig:erledigt||t!=heuteTag(),wochen:wochen(),min:p?dauer(t):0,ohne:ohne(t)});{const e=$('#moment');e.hidden=!mo;if(Array.isArray(mo)){const q=document.createElement('span'),w=document.createElement('small');q.lang='en';q.textContent=mo[1]?`„${mo[0]}“`:mo[0];w.textContent=mo[1]||'';e.replaceChildren(...mo[1]?[q,w]:[q])}else e.textContent=mo}
   const ids=(p||mp).ueb;$('#ueb-titel').textContent=p?'Übungen':mn>1?TAGNAME[mw]:'Morgen';
   $('#regal').innerHTML=ids.map((id,i)=>{const q=PLAN[id];return`<button class="karte" data-i="${i}"><span class="bild"><img src="bilder/${id}.webp" alt="" loading="lazy" width="640" height="400"></span><b>${esc(q.name)}</b><small>${esc(q.kurz||zeile(id))}</small></button>`}).join('');
@@ -69,7 +70,7 @@ const datum=t=>D.ausTag(t).toLocaleDateString('de-DE',{day:'numeric',month:'long
 // Wochenbalken zum Wischen, je Woche eine Seite: zurueck bis zum ersten Eintrag, ein halbes Jahr voraus
 let sicht=0; // Woche, die gerade im Balken zu sehen ist
 function woche(zeig=wo){const h=heuteTag(),S=D.daten().sitzungen,E=$('#woche'),zur=S.length?Math.max(0,Math.round((D.montag()-D.montag(D.ausTag(S[0].tag)))/6048e5)):0;
-  const feld=(k,t)=>{const d=tagDerWoche(t,k),p=tagPlan(t,D.ohne(d)),e=S.find(s=>s.tag==d&&(s.wt==t||!p)),heut=!k&&t==h,typ=(e?tagPlan(e.wt,e.ohne):p)?.typ;return`<button class="tag${e?' ok':''}${heut?' heute':''}${k==wo&&t==jetztTag()?' an':''}${p||e?'':' frei'}"${heut||e||p&&k>=0?'':' disabled'} data-t="${t}" aria-label="${TAGNAME[t]}, ${datum(d)}, ${esc(typ||'frei')}${e?', erledigt':''}"><i></i><span>${TAGNAME[t].slice(0,2)}</span><time datetime="${d}">${+d.slice(8)}.${+d.slice(5,7)}.</time><em>${esc((typ||'Frei').replace(/ \+ .*/,''))}</em></button>`};
+  const feld=(k,t)=>{const d=tagDerWoche(t,k),p=tagPlan(t,D.ohne(d),D.tausch(d)),e=S.find(s=>s.tag==d&&(s.wt==t||!p)),heut=!k&&t==h,typ=(e?tagPlan(e.wt,e.ohne,D.tausch(d)):p)?.typ;return`<button class="tag${e?' ok':''}${heut?' heute':''}${k==wo&&t==jetztTag()?' an':''}${p||e?'':' frei'}"${heut||e||p&&k>=0?'':' disabled'} data-t="${t}" aria-label="${TAGNAME[t]}, ${datum(d)}, ${esc(typ||'frei')}${e?', erledigt':''}"><i></i><span>${TAGNAME[t].slice(0,2)}</span><time datetime="${d}">${+d.slice(8)}.${+d.slice(5,7)}.</time><em>${esc((typ||'Frei').replace(/ \+ .*/,''))}</em></button>`};
   E.innerHTML=Array.from({length:zur+27},(_,i)=>`<div data-k="${i-zur}">${[1,2,3,4,5,6,0].map(t=>feld(i-zur,t)).join('')}</div>`).join('');
   const kopf=k=>{sicht=k;[...E.children].forEach((x,i)=>x.ariaHidden=i-zur!=k);const n=E.children[k+zur].querySelectorAll('.ok').length,soll=Math.max(n,wochenPlan(D,D.ausTag(tagDerWoche(1,k))).length),wf=k?0:wochen(),folge=wf>1?`${wf} Wochen in Folge dabei`:'';
     $('#woche-titel').textContent=!k?'Diese Woche':k==1?'Nächste Woche':k==-1?'Letzte Woche':k>0?`In ${k} Wochen`:`Vor ${-k} Wochen`;$('#woche-heute').hidden=!k&&!wo;
@@ -94,7 +95,7 @@ function linie(w){const W=64,H=20,a=Math.min(...w),b=Math.max(...w),r=b-a||1,k=w
 /* ---------- Training ---------- */
 function training(t,i,kurz=0,o=ohne(t),tg=tagDerWoche(t)){const d=D.daten();if(d.laufend&&(d.laufend.wt!=t||d.laufend.tag!=tg||!!d.laufend.ohne!=!!o))offenSichern();d.laufend||={wt:t,tag:tg,beginn:Date.now(),ueb:{},i,kurz,...(o?{ohne:1}:{})};lauf=d.laufend;D.laufStellen(tg);delete lauf.zu;lauf.i=i||naechste(lauf)||0;D.sichern();
   document.body.classList.add('train');$('#start').hidden=true;$('#training').hidden=false;$('#training').prepend(halter);scrollTo(0,0);ton(true);wach();uebung(lauf.i);geste()}
-const liste=l=>l.kurz?kurzPlan(l.wt,l.ohne):tagPlan(l.wt,l.ohne).ueb,ids=()=>liste(lauf);
+const liste=l=>l.kurz?kurzPlan(l.wt,l.ohne):tagPlan(l.wt,l.ohne,D.tausch(l.tag)).ueb,ids=()=>liste(lauf);
 const zustand=id=>{const p=PLAN[id];if(!lauf.ueb[id]){const r=D.runter(id,lauf.tag);if(r)lauf.ueb[id]={s:Array.from({length:D.saetze(id)},(_,k)=>({g:r.g,w:p.folge?.[k]??r.w,ok:0})),a:0,hin:{text:r.text,grund:r.grund,alt:D.vorlage(id,D.saetze(id))}}}return lauf.ueb[id]??={s:D.vorlage(id,D.saetze(id)).map(x=>({g:x[0],w:x[1],ok:0})),a:0,runden:p.runden}};
 const komplett=id=>{const z=lauf.ueb[id];return!!z&&(PLAN[id].art=='lauf'?!!z.ok:z.s.every(x=>x.ok))};
 const naechste=l=>{const u=liste(l),k=u.findIndex(id=>{const z=l.ueb[id];return!z||(PLAN[id].art=='lauf'?!z.ok:!z.s.every(x=>x.ok))});return k<0?0:k};
@@ -170,10 +171,12 @@ $('#t-plus').onclick=()=>{if(uhr){uhr.ende+=30000;uhr.ges+=30;merken();zeit()}el
 /* ---------- Laufen ---------- */
 // Strecke, Karte und Ansagen stehen in unterwegs.js. laufRuf = was der laufende Lauf gerade kann.
 let laufRuf=null;const WEG=unterwegs({D,fuehl,tonAn:()=>ton(true),toene:t=>ac&&t.forEach(([d,f])=>klang(ac.currentTime+.02+d,f,.6,.32)),ruhe(an){B.taschenmodus=an;an?B.halt():B.los()},neu:()=>lauf&&male(),zustand:()=>lauf.ueb[ids()[lauf.i]],zeit:()=>laufRuf.verg(),pause:()=>laufRuf.pause(),beenden:()=>laufRuf.ende(laufRuf.verg()),fertig:v=>laufRuf.ende(v),takt:()=>laufRuf.schau()});
+// Bis zum Start frei waehlbar, gilt nur fuer diesen Tag
+function artWahl(e,id,dann){e.innerHTML=['laufen','intervalle'].map(x=>`<button data-art="${x}" aria-pressed="${x==id}">${esc(PLAN[x].name)}</button>`).join('');e.onclick=v=>{const x=v.target.closest('button')?.dataset.art;if(!x||x==id)return;fuehl();dann(x)}}
 function maleLauf(id,p,F){$('#u-warm').hidden=$('#u-belegt').hidden=true;const z=lauf.ueb[id]??={runden:p.runden},ph=p.phasen(z.runden),soll=ph[0][1],summe=()=>ph.reduce((a,x)=>a+x[1],0),neu=!z.an&&!z.vor;if(z.ein)ph[0][1]=z.ein;
   const verg=()=>(z.vor||0)+(z.an?(Date.now()-z.an)/1000:0);
   F.innerHTML=z.ok?`<p class="lauf-ok">${mm(z.sek||0)} Min eingetragen. ${z.weg&&z.km?'Den Puls zeigt deine Uhr.':'Puls und Strecke stehen auf deiner Uhr.'}</p><div class="stell">${st('min',Math.round((z.sek||60)/60),'Minuten',1)}</div><div class="stell">${st('puls',z.puls||'–','Ø Puls',60)}${st('km',z.km?z.km.toLocaleString('de-DE',{minimumFractionDigits:1}):'–','km',0)}</div><div id="l-weg"></div><div class="tun"><button class="haupt" id="weiter">${ids().every(komplett)?'Training abschließen':'Weiter: '+esc(PLAN[ids()[folge()]].name)}</button></div>`
-  :`<div class="laufzeit"><small id="l-ph"></small><b id="l-zeit"></b><div class="balken">${ph.map(x=>`<i style="flex:${x[1]}" class="${/^(Schnell|Zügig)$/.test(x[0])?'s':''}"><u></u></i>`).join('')}</div><small id="l-rest"></small></div>
+  :`${neu?'<div class="wahl" id="l-art" role="group" aria-label="Art des Laufs"></div>':''}<div class="laufzeit"><small id="l-ph"></small><b id="l-zeit"></b><div class="balken">${ph.map(x=>`<i style="flex:${x[1]}" class="${/^(Schnell|Zügig)$/.test(x[0])?'s':''}"><u></u></i>`).join('')}</div><small id="l-rest"></small></div>
   ${p.runden&&neu?`<div class="stell">${st('runden',z.runden,'Runden',6)}</div>`:''}${neu?'<div id="l-weg"></div>':z.weg?'<button class="neben breit" id="lkarte">Karte zeigen</button>':''}<div class="tun"><button class="haupt" id="lstart">${z.an?'Pause':I.play+(z.vor?'Weiter':'Start')}</button><button class="neben" id="lfertig">${z.vor||z.an?'Lauf beenden':'Schon gelaufen, eintragen'}</button></div>`;
   let alt=-1;const schau=()=>{if(!lauf||ids()[lauf.i]!=id||z.ok||!$('#l-zeit'))return clearInterval(reihe);const v=verg(),mit=!!z.weg&&WEG.laeuft();if(mit&&!z.ein&&ph.length>2){ph[0][1]=WEG.einlaufen(v,soll);if(v>=ph[0][1])z.ein=ph[0][1]}const ges=summe();
     let s=v,k=0;while(k<ph.length-1&&s>=ph[k][1])s-=ph[k++][1];$('#l-ph').textContent=ph[k][0]+(ph[k][2]?` · ${ph[k][2]}`:id=='laufen'?k?' · Puls 165 bis 170':' · Puls 150 bis 160':'');$('#l-zeit').textContent=mm(Math.ceil(Math.max(0,ph[k][1]-s)));$('#l-rest').textContent=ph.length>1||v>1?`${mm(v)} von ${mm(ges)}`:'\u00a0';
@@ -182,6 +185,7 @@ function maleLauf(id,p,F){$('#u-warm').hidden=$('#u-belegt').hidden=true;const z
     const nachZeit=!mit||WEG.takt(v,ph,k,s);if(v>=ges&&z.an&&nachZeit)ende(ges)};
   const ende=s=>{if(z.ok)return;z.sek=Math.round(s);z.ok=1;z.an=0;const km=WEG.schluss(s);if(km)z.km=km;D.sichern();alarm('Geschafft',p.name);seg();male()},pause=()=>{if(z.an){z.vor=verg();z.an=0;WEG.pause(true)}else{z.an=Date.now();if(!z.vor){if(!WEG.start(z))uhrApp(summe())}else if(z.weg){WEG.weiter(z);WEG.pause(false)}}D.sichern();male()};
   laufRuf={verg,ende,pause,schau};clearInterval(reihe);if(!z.ok){schau();reihe=setInterval(schau,250)}
+  if(neu&&!z.ok)artWahl($('#l-art'),id,x=>{delete lauf.ueb[id];D.tauschen(lauf.tag);uebung(ids().indexOf(x))});
   if(neu&&!z.ok)WEG.vorher($('#l-weg'),id,Math.round(summe()/60),ph,z);else if(z.ok&&z.weg)WEG.nachher($('#l-weg'),z);else if(z.an&&z.weg&&!WEG.laeuft())WEG.weiter(z);
   F.onclick=e=>{const s=e.target.closest('.stepper button');if(s){const w=s.parentNode.dataset.was;const vor=D.verlauf(id).at(-1)?.s[0]||[];if(w=='min')z.sek=Math.max(60,Math.min(10800,(Math.round(z.sek/60)+ +s.dataset.d)*60));else if(w=='km')z.km=z.km?Math.round(Math.min(30,Math.max(.5,z.km+.1*s.dataset.d))*10)/10:vor[2]||6;else z[w]=w=='runden'?Math.min(10,Math.max(6,z[w]+ +s.dataset.d)):z[w]?Math.min(210,Math.max(60,z[w]+ +s.dataset.d)):vor[0]||140;D.sichern();male()}
     else if(e.target.closest('#lstart')){ton(true);pause()}else if(e.target.closest('#lkarte')){ton(true);WEG.weiter(z);if(!z.an)WEG.pause(true)}
@@ -200,7 +204,7 @@ function abschluss(){WEG.aus();const l=lauf,d=D.daten(),ganz=liste(l).every(komp
   const n=new Set(d.sitzungen.filter(s=>s.tag>=tagDerWoche(1,0)).map(s=>s.wt)).size;lauf=null;wachAus();B.halt();clearInterval(reihe);
   $('#training').hidden=true;$('#fertig').hidden=false;document.body.classList.remove('train');scrollTo(0,0);
   const N=Math.max(n,wochenPlan(D).length);$('#stapel').innerHTML=Array.from({length:N},(_,i)=>`<i class="${N-i<n?'da':N-i==n?'da neu':''}"></i>`).join('');
-  $('#f-titel').textContent=`${tagPlan(l.wt,l.ohne).typ} ist drin.`;$('#f-text').textContent=`Einheit ${n} von ${N} diese Woche.`;$('#f-weg').textContent=W.bilanz(neuS);
+  $('#f-titel').textContent=`${tagPlan(l.wt,l.ohne,D.tausch(l.tag)).typ} ist drin.`;$('#f-text').textContent=`Einheit ${n} von ${N} diese Woche.`;$('#f-weg').textContent=W.bilanz(neuS);
   $('#f-neu').innerHTML=neu.map(([id,t])=>`<li><span>${esc(PLAN[id].name)}</span><b>${esc(t)}</b></li>`).join('');$('#f-neu').previousElementSibling.hidden=!neu.length;
   $('#f-morgen').textContent=dannText();
   // Zu frueh beendet? Ein Tipp holt das Training zurueck.

@@ -46,6 +46,9 @@ export function leichtSetzen(an,mo=montag()){const m=tag(mo);d.leicht=(d.leicht|
 export const ohne=(t=tag())=>!!d.ohne&&t>=d.ohne.von&&t<=d.ohne.bis;
 export const ohneBis=()=>ohne()?d.ohne.bis:null;
 export function ohneSetzen(bis){const h=tag(),an=ohne();if(bis&&bis>=h)d.ohne={von:an?d.ohne.von:h,bis};else if(an){const g=ausTag(h);g.setDate(g.getDate()-1);if(tag(g)>=d.ohne.von)d.ohne.bis=tag(g);else delete d.ohne}sichern()}
+// Tage, an denen der Lauf getauscht ist: locker statt Sprints oder umgekehrt
+export const tausch=t=>!!d.tausch?.[t];
+export function tauschen(t){d.tausch={...d.tausch};if(d.tausch[t])delete d.tausch[t];else d.tausch[t]=1;sichern()}
 const ohneOk=o=>o&&typeof o=='object'&&/^\d{4}-\d\d-\d\d$/.test(o.von)&&/^\d{4}-\d\d-\d\d$/.test(o.bis);
 export const saetze=(id,mo)=>Math.max(1,PLAN[id].saetze-(leicht(mo)?1:0));
 // Werte fuer heute. Fehlt beim letzten Mal ein Satz, gilt der letzte vorhandene weiter.
@@ -87,7 +90,7 @@ export function schritt(id){const p=PLAN[id];if(leicht())return null;
 // Erstes Mal in der App: Die Werte kommen aus den Notizen, vielleicht von vor einer Pause
 export function einstieg(id){const p=PLAN[id],g=p.stand?.[0][0];return(p.art=='platte'||p.art=='kg')&&!p.folge&&!verlauf(id).length&&kleinerSprung(g)?{g:g-1,w:p.bis,text:`Lieber ${gewicht(p,g-1)}?`,grund:'Nach einer Pause leichter einsteigen.'}:null}
 const notizOk=n=>n&&typeof n=='object'&&!Array.isArray(n)&&Object.entries(n).every(([k,v])=>PLAN[k]&&typeof v=='string'&&v.length<=300);
-export function einlesen(t){const n=JSON.parse(t);if(n?.v!=1||!Array.isArray(n.sitzungen)||!n.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s.tag)&&s.ueb&&typeof s.ueb=='object'))throw 0;d={v:1,sitzungen:n.sitzungen,laufend:null,...(figurOk(n.figur)?{figur:n.figur}:{}),...(zielOk(n.zielform)?{zielform:n.zielform}:{}),...(kiloOk(n.kilo)?{kilo:n.kilo}:{}),...(typeof n.essen=='string'?{essen:n.essen.slice(0,3000)}:{}),...(n.essenFest!=null?{essenFest:n.essenFest?1:0}:{}),...(cmOk(n.cm)?{cm:n.cm}:{}),...(notizOk(n.notiz)?{notiz:n.notiz}:{}),...(Array.isArray(n.leicht)&&n.leicht.every(x=>/^\d{4}-\d\d-\d\d$/.test(x))?{leicht:n.leicht}:{}),...(ohneOk(n.ohne)?{ohne:{von:n.ohne.von,bis:n.ohne.bis}}:{}),...(n.rat&&typeof n.rat=='object'?{rat:ratOk(n.rat)}:{}),gesichert:tag()};sichern();ratStellen(rat())}
+export function einlesen(t){const n=JSON.parse(t);if(n?.v!=1||!Array.isArray(n.sitzungen)||!n.sitzungen.every(s=>/^\d{4}-\d\d-\d\d$/.test(s.tag)&&s.ueb&&typeof s.ueb=='object'))throw 0;d={v:1,sitzungen:n.sitzungen,laufend:null,...(figurOk(n.figur)?{figur:n.figur}:{}),...(zielOk(n.zielform)?{zielform:n.zielform}:{}),...(kiloOk(n.kilo)?{kilo:n.kilo}:{}),...(typeof n.essen=='string'?{essen:n.essen.slice(0,3000)}:{}),...(n.essenFest!=null?{essenFest:n.essenFest?1:0}:{}),...(cmOk(n.cm)?{cm:n.cm}:{}),...(notizOk(n.notiz)?{notiz:n.notiz}:{}),...(Array.isArray(n.leicht)&&n.leicht.every(x=>/^\d{4}-\d\d-\d\d$/.test(x))?{leicht:n.leicht}:{}),...(ohneOk(n.ohne)?{ohne:{von:n.ohne.von,bis:n.ohne.bis}}:{}),...(n.tausch&&typeof n.tausch=='object'?{tausch:Object.fromEntries(Object.keys(n.tausch).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t)).map(t=>[t,1]))}:{}),...(n.rat&&typeof n.rat=='object'?{rat:ratOk(n.rat)}:{}),gesichert:tag()};sichern();ratStellen(rat())}
 // Koerperform der 3D-Figur: je Gruppe 0..100 und Koerperfett in Prozent, mit Verlauf je Tag
 const zahl=x=>typeof x=='number'&&x>=0&&x<=100;
 const figurOk=f=>f&&Array.isArray(f)&&f.every(e=>/^\d{4}-\d\d-\d\d$/.test(e.tag)&&e.w&&typeof e.w=='object'&&Object.values(e.w).every(zahl));

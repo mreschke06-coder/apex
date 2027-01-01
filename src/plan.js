@@ -41,7 +41,9 @@ TAGE[4]={...TAGE[1],ueb:TAGE[1].ueb.map(u=>u=='trizeps'?'trizepsKopf':u)};
 // Ohne Studio (Ferien, Reise): erst laufen, dann Bauch, damit der Rumpf beim Laufen frisch ist. Nach jedem Lauf ein freier Tag.
 const LAUFTAG={typ:'Laufen + Core',info:'Erst locker laufen, dann Bauch',ueb:['laufen',...core]};
 export const OHNE={1:LAUFTAG,3:LAUFTAG,5:{typ:'Sprints + Core',info:'Sprints mit Gehpausen, dann Bauch',ueb:['intervalle',...core]}};
-export const tagPlan=(t,ohne)=>(ohne?OHNE:TAGE)[t]||null;
+// tausch: locker statt Sprints oder umgekehrt. Dafuer gilt der Plan des anderen Lauftags, sonst unterscheiden sich die beiden nicht.
+const ANDERS=[{3:6,6:3},{1:5,3:5,5:1}];
+export const tagPlan=(t,ohne,tausch)=>(ohne?OHNE:TAGE)[tausch&&ANDERS[+!!ohne][t]||t]||null;
 export const TAGNAME=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 // Kurze Version fuer Tage ohne Zeit oder Lust: das Wichtigste, der Rest darf ausfallen
 export const KURZ={1:['brustpresse','seitheben'],2:['latzug','curls'],3:['beinheben','sideplank'],4:['brustpresse','seitheben'],5:['rudern','hammercurls'],6:['beinheben','sideplank']};
